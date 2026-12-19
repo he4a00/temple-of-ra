@@ -9,7 +9,7 @@ import {
 } from '../core/state.js';
 import { sfx } from '../audio/sound.js';
 import { getBanner, canPull, performSummon } from '../gacha/gacha.js';
-import { SummonSealCutscene } from '../gacha/cutscene.js';
+import { SummonWarpCutscene } from '../gacha/cutscene.js';
 import { CardBattleEngine } from '../battle/engine.js';
 
 export function bootApp(ASSETS) {
@@ -20,13 +20,52 @@ export function bootApp(ASSETS) {
     const im = new Image(); im.src = uri; IMG[k] = im;
   }
 
+  // Live Ambient Gold-Ember & Starlight Particle Layer
+  const ambCanvas = document.getElementById('ambientCanvas');
+  const actx = ambCanvas.getContext('2d');
+  let aW = window.innerWidth, aH = window.innerHeight;
+  function resizeAmb() {
+    aW = window.innerWidth; aH = window.innerHeight;
+    ambCanvas.width = aW; ambCanvas.height = aH;
+  }
+  window.addEventListener('resize', resizeAmb);
+  resizeAmb();
+  const embers = Array.from({ length: 42 }, () => ({
+    x: Math.random() * aW, y: Math.random() * aH,
+    r: 1 + Math.random() * 2.2, vy: -10 - Math.random() * 22, vx: (Math.random() - 0.5) * 14,
+    a: 0.2 + Math.random() * 0.55, col: Math.random() < 0.7 ? '#f5c25b' : '#38bdf8'
+  }));
+
+  function renderAmbient(dt) {
+    actx.clearRect(0, 0, aW, aH);
+    if (currentScreen === 'battle') return;
+    embers.forEach(e => {
+      e.x += e.vx * dt; e.y += e.vy * dt;
+      if (e.y < -10) { e.y = aH + 10; e.x = Math.random() * aW; }
+      if (e.x < -10) e.x = aW + 10;
+      if (e.x > aW + 10) e.x = -10;
+      actx.globalAlpha = e.a;
+      actx.fillStyle = e.col;
+      actx.beginPath(); actx.arc(e.x, e.y, e.r, 0, Math.PI * 2); actx.fill();
+    });
+    actx.globalAlpha = 1;
+  }
+
   let currentScreen = 'hub';
-  let rosterSubTab = 'overview'; // 'overview' | 'cards' | 'gear'
+  let rosterSubTab = 'overview';
   let pendingPulls = [], lastPullN = 1;
   let quoteIdx = 0;
 
-  // Interactive Break-the-Royal-Seal Cutscene
-  const cutscene = new SummonSealCutscene(
+  // Global subtle UI hover/click micro-SFX
+  document.addEventListener('pointerover', (e) => {
+    if (e.target.closest('button, .tarot-card, .deity-row, .stage-card')) sfx.uiHover();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) { sfx.unlock(); sfx.uiClick(); }
+  });
+
+  // Cinematic HSR/WuWa Warp Cutscene
+  const cutscene = new SummonWarpCutscene(
     document.getElementById('cutsceneOverlay'),
     document.getElementById('cutsceneCanvas'),
     document.getElementById('btnSkipCutscene'),
@@ -54,6 +93,12 @@ export function bootApp(ASSETS) {
     el.addEventListener('pointerleave', () => { el.style.transform = ''; });
   }
 
+  function splashForDeity(id) {
+    if (id === 'ra') return ASSETS.splash_ra;
+    if (id === 'anubis') return ASSETS.splash_anubis;
+    return ASSETS['card_' + id] || ASSETS.splash_ra;
+  }
+
   function showBattleToast(msg) {
     const el = document.getElementById('battleToast');
     el.textContent = msg; el.classList.add('show');
@@ -67,7 +112,7 @@ export function bootApp(ASSETS) {
     document.getElementById('ultCutinDeity').textContent = deity.name;
     document.getElementById('ultCutinSkill').textContent = deity.ult.name;
     el.classList.add('show');
-    setTimeout(() => el.classList.remove('show'), 750);
+    setTimeout(() => el.classList.remove('show'), 780);
   }
 
   function updateCurrencies() {
@@ -95,12 +140,15 @@ export function bootApp(ASSETS) {
   }
 
   /* =========================================================
-     1. SANCTUARY HUB
+     1. SANCTUARY HUB (FULL-BLEED ANIME SPLASH)
   ========================================================= */
   function renderHub() {
-    document.getElementById('hubBg').style.backgroundImage = `url(${ASSETS.bg_giza})`;
     const fav = DEITY_MAP[state.favoriteDeity] || DEITIES[0];
-    document.getElementById('hubDeityImg').src = ASSETS[fav.art];
+    // Show stunning full-bleed anime splash art in Sanctuary Hub!
+    const bgUrl = state.deities.ra && state.favoriteDeity === 'ra'
+      ? ASSETS.splash_ra
+      : (state.favoriteDeity === 'anubis' ? ASSETS.splash_anubis : (state.favoriteDeity === 'medjay' ? ASSETS.splash_ra : splashForDeity(fav.id)));
+    document.getElementById('hubBg').style.backgroundImage = `url(${bgUrl})`;
     document.getElementById('hubDeityName').textContent = `${fav.name} — ${fav.title}`;
     document.getElementById('hubDeityQuote').textContent = `"${fav.quotes[quoteIdx % fav.quotes.length]}"`;
     updateTributeUI();
@@ -112,11 +160,8 @@ export function bootApp(ASSETS) {
     document.getElementById('btnClaimTribute').disabled = (p.gold <= 0 && p.dust <= 0);
   }
 
-  document.getElementById('hubHero').addEventListener('click', () => {
-    sfx.unlock(); sfx.cardSelect(); quoteIdx++; renderHub();
-  });
+  document.getElementById('hubHero').addEventListener('click', () => { quoteIdx++; renderHub(); });
   document.getElementById('btnClaimTribute').addEventListener('click', () => {
-    sfx.unlock();
     const got = claimTribute();
     if (got) { sfx.heal(); updateCurrencies(); updateTributeUI(); }
   });
@@ -136,11 +181,11 @@ export function bootApp(ASSETS) {
         return `
           <button class="stage-card ${s.isBoss ? 'boss' : ''} ${state.selectedStage === s.id ? 'selected' : ''}" data-st="${s.id}" ${!unlocked ? 'disabled' : ''}>
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <strong class="serif">${s.id}</strong>
-              <span style="color:var(--gold);font-size:12px">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>
+              <strong class="display-sub" style="font-size:13px">${s.id}</strong>
+              <span style="color:#f5c25b;font-size:12px">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>
             </div>
-            <div style="font-size:11.5px;font-weight:700;color:var(--ink)">${s.title}</div>
-            <div style="font-size:10px;color:var(--ink-soft)">+${s.gold} ☀ • +${s.dust} ✦</div>
+            <div style="font-size:11.5px;font-weight:700">${s.title}</div>
+            <div style="font-size:10px;color:var(--muted)">+${s.gold} ☀ • +${s.dust} ✦</div>
           </button>
         `;
       }).join('');
@@ -163,7 +208,7 @@ export function bootApp(ASSETS) {
   });
 
   /* =========================================================
-     3. BATTLE VIEW (3D FOIL TAROT ACTION CARDS)
+     3. BATTLE VIEW (3D ANIME FOIL INCANTATION CARDS)
   ========================================================= */
   function renderBattleUI() {
     document.getElementById('uiRound').textContent = `STAGE ${engine.stage?.id || '1-1'} • ROUND ${engine.round}`;
@@ -223,21 +268,21 @@ export function bootApp(ASSETS) {
     document.getElementById('repStars').textContent = sum.won ? ('★'.repeat(sum.stars) + '☆'.repeat(3 - sum.stars)) : 'TRY MERGING ★2/★3 CARDS OR LEVELING UP';
     document.getElementById('repSub').textContent = sum.won
       ? `Cleared in ${sum.rounds} Rounds • ${sum.anyDied ? 'Ally Fallen' : 'No Deaths'} • +${sum.rewards.gold} ☀, +${sum.rewards.dust} ✦${sum.rewards.ankh ? `, +${sum.rewards.ankh} ☥` : ''}`
-      : 'Strengthen your Deities in the Arsenal or summon Sacred Relics!';
+      : 'Strengthen your Resonators in the Arsenal or convene Sacred Relics!';
 
     const maxStat = Math.max(1, ...sum.allies.map(a => Math.max(a.report.dmg, a.report.heal, a.report.taken)));
     document.getElementById('repBars').innerHTML = sum.allies.map(a => `
-      <div style="display:flex;flex-direction:column;gap:4px;padding:9px;border-radius:8px;background:#efe1c1;border:1px solid var(--sand-border)">
-        <div class="serif" style="font-weight:700;font-size:13.5px">${a.d.name}</div>
-        <div class="rep-row"><span>Damage Dealt</span><div class="rep-track"><i style="width:${(a.report.dmg/maxStat)*100}%;background:#b53426"></i></div><span>${a.report.dmg}</span></div>
-        <div class="rep-row"><span>Healing Done</span><div class="rep-track"><i style="width:${(a.report.heal/maxStat)*100}%;background:#1d7f7c"></i></div><span>${a.report.heal}</span></div>
-        <div class="rep-row"><span>Damage Taken</span><div class="rep-track"><i style="width:${(a.report.taken/maxStat)*100}%;background:#c48417"></i></div><span>${a.report.taken}</span></div>
+      <div style="display:flex;flex-direction:column;gap:5px;padding:10px;background:rgba(255,255,255,0.04);border:1px solid var(--border)">
+        <div class="display-sub" style="font-size:13px">${a.d.name}</div>
+        <div class="rep-row"><span>Damage Dealt</span><div class="rep-track"><i style="width:${(a.report.dmg/maxStat)*100}%;background:#fb7185"></i></div><span>${a.report.dmg}</span></div>
+        <div class="rep-row"><span>Healing Done</span><div class="rep-track"><i style="width:${(a.report.heal/maxStat)*100}%;background:#38bdf8"></i></div><span>${a.report.heal}</span></div>
+        <div class="rep-row"><span>Damage Taken</span><div class="rep-track"><i style="width:${(a.report.taken/maxStat)*100}%;background:#f5c25b"></i></div><span>${a.report.taken}</span></div>
       </div>
     `).join('');
 
     const nextIdx = STAGES.findIndex(s => s.id === sum.stage.id) + 1;
     const btnNext = document.getElementById('btnRepNext');
-    btnNext.style.display = (sum.won && nextIdx < STAGES.length) ? 'inline-block' : 'none';
+    btnNext.style.display = (sum.won && nextIdx < STAGES.length) ? 'inline-flex' : 'none';
     btnNext.onclick = () => {
       document.getElementById('reportOverlay').classList.remove('show');
       state.selectedStage = STAGES[nextIdx].id; saveState();
@@ -256,7 +301,7 @@ export function bootApp(ASSETS) {
   }
 
   /* =========================================================
-     4. FULL-BLEED SPLASH SUMMON HALL + BREAK-THE-SEAL CUTSCENE
+     4. FULL-BLEED ANIME SPLASH CONVENE HALL + WARP + 5★ SPOTLIGHT
   ========================================================= */
   function renderSummonHall() {
     const rail = document.getElementById('bannerRail');
@@ -272,7 +317,7 @@ export function bootApp(ASSETS) {
 
     const b = getBanner(state.selectedBanner), pt = state.pity[b.id];
     const splashEl = document.getElementById('summonSplashBg');
-    splashEl.style.backgroundImage = `url(${b.id === 'featured' ? ASSETS.splash_ra : ASSETS.bg_giza})`;
+    splashEl.style.backgroundImage = `url(${b.id === 'featured' ? ASSETS.splash_ra : ASSETS.splash_anubis})`;
 
     document.getElementById('bnrKicker').textContent = b.sub;
     document.getElementById('bnrTitle').textContent = b.name;
@@ -280,13 +325,12 @@ export function bootApp(ASSETS) {
     document.getElementById('bnrEpicPity').textContent = `${pt.epic}/10`;
     document.getElementById('bnrHardPity').textContent = `${pt.hard}/40`;
     document.getElementById('bnrGuarWrap').style.display = b.id === 'featured' ? 'inline' : 'none';
+    document.getElementById('bnrGuarSep').style.display = b.id === 'featured' ? 'inline' : 'none';
     document.getElementById('bnrGuarVal').textContent = pt.guaranteed ? 'GUARANTEED RA' : '50/50';
 
     const sc = document.getElementById('bnrShowcase');
-    if (b.id === 'featured') {
+    if (b.id === 'featured' || b.id === 'permanent') {
       sc.innerHTML = '';
-    } else if (b.id === 'permanent') {
-      sc.innerHTML = ['anubis', 'horus', 'bastet', 'lotus'].map(id => `<div class="showcase-tile"><img src="${ASSETS['deity_' + id]}" alt="" /><span>${DEITY_MAP[id].name}</span></div>`).join('');
     } else if (b.id === 'weapons') {
       sc.innerHTML = WEAPONS.map(w => `<div class="showcase-tile"><img src="${ASSETS[w.art]}" alt="" /><span>${w.name}</span></div>`).join('');
     } else {
@@ -299,6 +343,19 @@ export function bootApp(ASSETS) {
     document.getElementById('btnPull10').disabled = !canPull(b, 10);
   }
 
+  function showSpotlightThenReveal(pulls) {
+    const topDeity = pulls.find(p => p.kind === 'deity' && (p.rarity === 'mythic' || p.rarity === 'legendary'));
+    if (!topDeity) { openRevealModal(); return; }
+    const ov = document.getElementById('spotlightOverlay');
+    document.getElementById('spotlightBg').style.backgroundImage = `url(${splashForDeity(topDeity.item.id)})`;
+    document.getElementById('spotlightRarity').textContent = `${RARITY[topDeity.rarity].label} RESONATOR • ${ELEMENTS[topDeity.item.element].label.toUpperCase()}`;
+    document.getElementById('spotlightName').textContent = topDeity.item.name;
+    document.getElementById('spotlightStars').textContent = topDeity.rarity === 'mythic' ? '★★★★★' : '★★★★☆';
+    sfx.reveal(topDeity.rarity);
+    ov.classList.add('show');
+    ov.onclick = () => { ov.classList.remove('show'); openRevealModal(); };
+  }
+
   function triggerSummon(n) {
     sfx.unlock();
     const res = performSummon(state.selectedBanner, n);
@@ -307,21 +364,21 @@ export function bootApp(ASSETS) {
     pendingPulls = res.pulls;
     updateCurrencies(); renderSummonHall();
 
-    cutscene.play(res.highest, () => openRevealModal());
+    cutscene.play(res.highest, () => showSpotlightThenReveal(res.pulls));
   }
 
   function openRevealModal() {
     const grid = document.getElementById('cartoucheGrid');
     grid.className = 'cartouche-grid' + (pendingPulls.length === 1 ? ' single' : '');
     grid.innerHTML = '';
-    document.getElementById('btnUnsealAll').style.display = 'inline-block';
+    document.getElementById('btnUnsealAll').style.display = 'inline-flex';
     document.getElementById('btnPullAgain').style.display = 'none';
     document.getElementById('btnCloseReveal').style.display = 'none';
 
     pendingPulls.forEach((p, idx) => {
       const el = document.createElement('div');
       el.className = 'cartouche';
-      el.innerHTML = `<div style="font-size:28px;color:var(--gold)">☥</div><div style="font-size:10px;font-weight:800;color:var(--ink-soft)">TAP TO UNSEAL</div>`;
+      el.innerHTML = `<div style="font-size:30px;color:var(--gold)">☥</div><div class="micro-label">TAP TO REVEAL</div>`;
       el.addEventListener('click', () => revealCard(idx, el));
       grid.appendChild(el);
     });
@@ -332,17 +389,18 @@ export function bootApp(ASSETS) {
     const p = pendingPulls[idx];
     if (!p || p.revealed) return;
     p.revealed = true;
-    const col = RARITY[p.rarity].color;
-    el.className = `cartouche revealed r-${p.rarity}`;
+    const col = p.rarity === 'mythic' ? '#ff4d79' : p.rarity === 'legendary' ? '#f5c25b' : p.rarity === 'epic' ? '#c084fc' : '#38bdf8';
+    el.className = `cartouche revealed r-${p.rarity} ${p.kind !== 'deity' ? 'item-pull' : ''}`;
     const tag = p.isNew ? '<span class="c-badge">NEW</span>' : (p.up ? `<span class="c-badge up">${p.kind === 'deity' ? '★ UP' : p.kind === 'weapon' ? 'REFINE +' : 'LV UP'}</span>` : '');
-    el.innerHTML = `${tag}<img src="${ASSETS[p.item.art]}" alt="" /><div style="font-size:9.5px;font-weight:900;color:${col}">${RARITY[p.rarity].label}</div><div class="serif" style="font-size:12px;font-weight:700">${p.item.name}</div>`;
+    const imgSrc = p.kind === 'deity' ? ASSETS['card_' + p.item.id] : ASSETS[p.item.art];
+    el.innerHTML = `${tag}<img src="${imgSrc}" alt="" /><div style="font-size:9px;font-weight:900;color:${col};letter-spacing:0.12em">${RARITY[p.rarity].label}</div><div class="display-sub" style="font-size:12px">${p.item.name}</div>`;
     sfx.reveal(p.rarity);
     if (pendingPulls.every(x => x.revealed)) {
       document.getElementById('btnUnsealAll').style.display = 'none';
-      document.getElementById('btnCloseReveal').style.display = 'inline-block';
+      document.getElementById('btnCloseReveal').style.display = 'inline-flex';
       const ag = document.getElementById('btnPullAgain');
-      ag.style.display = canPull(getBanner(state.selectedBanner), lastPullN) ? 'inline-block' : 'none';
-      ag.textContent = `SUMMON ×${lastPullN}`;
+      ag.style.display = canPull(getBanner(state.selectedBanner), lastPullN) ? 'inline-flex' : 'none';
+      ag.textContent = `CONVENE ×${lastPullN}`;
     }
   }
 
@@ -360,14 +418,14 @@ export function bootApp(ASSETS) {
     document.getElementById('detailsRates').textContent = `${b.name} Rates — ${b.rates} (Soft pity starts at 30, guaranteed Top-Tier at 40).`;
     const body = document.getElementById('historyList');
     body.innerHTML = state.pullHistory.length
-      ? state.pullHistory.map(h => `<div style="display:flex;justify-content:space-between;padding:7px 8px;border-bottom:1px solid var(--sand-border);font-size:12px"><span style="font-weight:800;color:${RARITY[h.rarity].color}">[${RARITY[h.rarity].label}] ${h.name}</span><span style="color:var(--ink-soft)">${h.banner} • ${h.time}</span></div>`).join('')
-      : '<p style="font-size:12px;color:var(--ink-soft);padding:8px">No summons recorded yet.</p>';
+      ? state.pullHistory.map(h => `<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid var(--border);font-size:12px"><span style="font-weight:700;color:${h.rarity==='mythic'?'#ff4d79':h.rarity==='legendary'?'#f5c25b':h.rarity==='epic'?'#c084fc':'#38bdf8'}">[${RARITY[h.rarity].label}] ${h.name}</span><span style="color:var(--muted)">${h.banner} • ${h.time}</span></div>`).join('')
+      : '<p style="font-size:12px;color:var(--muted);padding:8px">No summons recorded yet.</p>';
     document.getElementById('detailsOverlay').classList.add('show');
   });
   document.getElementById('btnCloseDetails').addEventListener('click', () => document.getElementById('detailsOverlay').classList.remove('show'));
 
   /* =========================================================
-     5. UNCLUTTERED DEITIES CHAMBER (3 INNER SUB-TABS)
+     5. RESONATORS & ARSENAL (3 INNER TABS)
   ========================================================= */
   function renderRoster() {
     const list = document.getElementById('rosterList');
@@ -375,10 +433,10 @@ export function bootApp(ASSETS) {
       const o = state.deities[d.id], inSq = state.squad.includes(d.id), el = ELEMENTS[d.element];
       return `
         <div class="deity-row ${state.selectedDeity === d.id ? 'selected' : ''} ${o ? '' : 'locked'}" data-did="${d.id}">
-          <img src="${ASSETS[d.art]}" alt="" />
+          <img src="${ASSETS['card_' + d.id]}" alt="" />
           <div style="flex:1;min-width:0">
-            <div class="serif" style="font-size:13.5px;font-weight:700;color:${RARITY[d.rarity].color}">${d.name}</div>
-            <div style="font-size:11px;color:var(--ink-soft)">${el.icon} ${el.label} • ${d.role} • ${o ? `Lv.${o.lvl} ${'★'.repeat(o.stars)}` : 'Locked'}</div>
+            <div class="display-sub" style="font-size:13px">${d.name}</div>
+            <div style="font-size:11px;color:var(--muted)">${el.icon} ${el.label} • ${d.role} • ${o ? `Lv.${o.lvl} ${'★'.repeat(o.stars)}` : 'Locked'}</div>
           </div>
           ${inSq ? '<span class="in-squad-badge">SQUAD</span>' : ''}
         </div>
@@ -405,31 +463,33 @@ export function bootApp(ASSETS) {
       bodyHtml = `
         <div class="overview-grid">
           <div class="portrait-plinth">
-            <img src="${ASSETS[d.art]}" style="${o ? '' : 'filter:grayscale(0.75) opacity(0.7)'}" alt="" />
-            <div style="font-size:14px;font-weight:800;color:var(--gold)">${o ? '★'.repeat(o.stars) + ` (Lv.${o.lvl})` : 'NOT YET SUMMONED'}</div>
-            ${o ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%">
-              <button class="btn ${inSq ? '' : 'primary'}" id="btnSqTog">${inSq ? 'REMOVE' : 'DEPLOY'}</button>
-              <button class="btn ${isFav ? 'dark' : ''}" id="btnFavTog">${isFav ? '★ IN HUB' : '☆ SET HUB'}</button>
-            </div>` : ''}
+            <img src="${ASSETS['card_' + d.id]}" style="${o ? '' : 'filter:grayscale(0.8) opacity(0.65)'}" alt="" />
+            <div class="plinth-foot">
+              <div style="font-size:14px;font-weight:800;color:var(--gold)">${o ? '★'.repeat(o.stars) + ` (Lv.${o.lvl})` : 'NOT YET CONVENED'}</div>
+              ${o ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%">
+                <button class="chamfer-btn ${inSq ? '' : 'gold'}" id="btnSqTog">${inSq ? 'REMOVE' : 'DEPLOY'}</button>
+                <button class="chamfer-btn" id="btnFavTog">${isFav ? '★ IN HUB' : '☆ SET HUB'}</button>
+              </div>` : ''}
+            </div>
           </div>
           <div style="display:flex;flex-direction:column;gap:16px">
             <div>
-              <div style="font-size:11.5px;font-weight:900;letter-spacing:0.12em;color:${RARITY[d.rarity].color}">${RARITY[d.rarity].label} • ${el.icon} ${el.label.toUpperCase()} • ${d.role.toUpperCase()}</div>
-              <h2 class="serif" style="font-size:32px;color:var(--wood);margin-top:3px">${d.name}</h2>
-              <p class="serif" style="font-style:italic;color:var(--ink-soft);margin-top:4px">"${d.quotes[0]}"</p>
+              <div class="micro-label" style="color:var(--gold)">${RARITY[d.rarity].label} • ${el.icon} ${el.label} • ${d.role}</div>
+              <h2 class="display-title" style="font-size:34px;margin-top:4px">${d.name}</h2>
+              <p style="font-style:italic;color:var(--muted);margin-top:4px;font-size:13.5px">"${d.quotes[0]}"</p>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(3,120px);gap:10px">
-              <div style="padding:10px;border-radius:9px;background:var(--papyrus);border:1.5px solid var(--sand-border)"><span style="font-size:10px;color:var(--ink-soft);display:block">MAX HP</span><strong style="font-size:18px;color:var(--wood)">${st.hp}</strong></div>
-              <div style="padding:10px;border-radius:9px;background:var(--papyrus);border:1.5px solid var(--sand-border)"><span style="font-size:10px;color:var(--ink-soft);display:block">ATTACK</span><strong style="font-size:18px;color:var(--wood)">${st.atk}</strong></div>
-              <div style="padding:10px;border-radius:9px;background:var(--papyrus);border:1.5px solid var(--sand-border)"><span style="font-size:10px;color:var(--ink-soft);display:block">CRIT RATE</span><strong style="font-size:18px;color:var(--wood)">${Math.round(st.crit * 100)}%</strong></div>
+            <div style="display:grid;grid-template-columns:repeat(3,128px);gap:10px">
+              <div style="padding:11px;background:var(--surface);border:1px solid var(--border)"><span class="micro-label" style="display:block">MAX HP</span><strong style="font-size:19px">${st.hp}</strong></div>
+              <div style="padding:11px;background:var(--surface);border:1px solid var(--border)"><span class="micro-label" style="display:block">ATTACK</span><strong style="font-size:19px">${st.atk}</strong></div>
+              <div style="padding:11px;background:var(--surface);border:1px solid var(--border)"><span class="micro-label" style="display:block">CRIT RATE</span><strong style="font-size:19px">${Math.round(st.crit * 100)}%</strong></div>
             </div>
-            <div style="padding:13px 15px;border-radius:10px;background:var(--papyrus);border:1.5px solid var(--sand-border);max-width:520px">
-              <div style="font-size:10px;font-weight:900;color:var(--lapis);letter-spacing:0.08em">PASSIVE TRAIT — ${d.passive.name.toUpperCase()}</div>
-              <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px">${d.passive.desc}</p>
+            <div style="padding:14px 16px;background:var(--surface);border-left:3px solid var(--gold);max-width:520px">
+              <div class="micro-label" style="color:var(--gold)">PASSIVE — ${d.passive.name}</div>
+              <p style="font-size:12.5px;color:var(--muted);margin-top:4px">${d.passive.desc}</p>
             </div>
             ${o ? `<div style="display:flex;gap:10px">
-              <button class="btn primary" id="btnLvl1" ${state.dust < dustCost ? 'disabled' : ''}>LEVEL UP (${dustCost} ✦)</button>
-              <button class="btn" id="btnLvl5" ${state.dust < dustCost * 5 ? 'disabled' : ''}>+5 LEVELS</button>
+              <button class="chamfer-btn gold" id="btnLvl1" ${state.dust < dustCost ? 'disabled' : ''}>LEVEL UP (${dustCost} ✦)</button>
+              <button class="chamfer-btn" id="btnLvl5" ${state.dust < dustCost * 5 ? 'disabled' : ''}>+5 LEVELS</button>
             </div>` : ''}
           </div>
         </div>
@@ -453,7 +513,7 @@ export function bootApp(ASSETS) {
           <div class="tarot-card el-${d.element} ult">
             <div class="tarot-art">
               <img src="${ASSETS['card_' + d.id]}" alt="" />
-              <span class="tarot-crest" style="color:var(--gold-bright)">5 MOXIE</span>
+              <span class="tarot-crest" style="color:var(--gold)">5 MOXIE</span>
               <span class="tarot-rank">ULTIMATE</span>
             </div>
             <div class="tarot-body">
@@ -465,7 +525,7 @@ export function bootApp(ASSETS) {
       `;
     } else {
       if (!o) {
-        bodyHtml = `<p style="color:var(--ink-soft);font-size:13.5px">Summon ${d.name} first to equip Sacred Weapons & Divine Scrolls.</p>`;
+        bodyHtml = `<p style="color:var(--muted);font-size:13.5px">Convene ${d.name} first to equip Sacred Weapons & Divine Scrolls.</p>`;
       } else {
         const st = calcDeityStats(d.id);
         const eqW = o.weapon ? WEAPON_MAP[o.weapon] : null, eqS = o.scroll ? SCROLL_MAP[o.scroll] : null;
@@ -473,13 +533,13 @@ export function bootApp(ASSETS) {
         bodyHtml = `
           <div class="gear-grid">
             <div class="gear-slot-box">
-              <div class="engraved" style="font-size:11px;color:var(--wood)">Sacred Weapon</div>
-              ${eqW ? `<div class="gear-equipped"><img src="${ASSETS[eqW.art]}" alt="" /><div><div style="font-size:13px;font-weight:800">${eqW.name} <span style="color:var(--gold)">R${state.weapons[eqW.id].refine}</span>${st.sigActive ? '<span class="sig-tag">SIGNATURE</span>' : ''}</div><div style="font-size:11px;color:var(--ink-soft);margin-top:3px">${eqW.desc}${st.sigActive ? ' • ' + eqW.sigDesc : ''}</div></div></div>` : '<div style="font-size:12px;color:var(--ink-soft)">None equipped. Summon in Sacred Armory!</div>'}
+              <div class="micro-label" style="color:var(--gold)">SACRED WEAPON</div>
+              ${eqW ? `<div class="gear-equipped"><img src="${ASSETS[eqW.art]}" alt="" /><div><div style="font-size:13px;font-weight:700">${eqW.name} <span style="color:var(--gold)">R${state.weapons[eqW.id].refine}</span>${st.sigActive ? '<span class="sig-tag">SIGNATURE</span>' : ''}</div><div style="font-size:11px;color:var(--muted);margin-top:3px">${eqW.desc}${st.sigActive ? ' • ' + eqW.sigDesc : ''}</div></div></div>` : '<div style="font-size:12px;color:var(--muted)">None equipped. Convene in Sacred Armory!</div>'}
               <div class="gear-picker" id="wpnPick">${ownedW.map(w => `<button class="gear-pill ${o.weapon === w.id ? 'equipped' : ''}" data-wid="${w.id}">${w.name} R${state.weapons[w.id].refine}</button>`).join('')}</div>
             </div>
             <div class="gear-slot-box">
-              <div class="engraved" style="font-size:11px;color:var(--wood)">Divine Scroll</div>
-              ${eqS ? `<div class="gear-equipped"><img src="${ASSETS[eqS.art]}" alt="" /><div><div style="font-size:13px;font-weight:800">${eqS.name} <span style="color:var(--turquoise)">Lv.${state.scrolls[eqS.id].lvl}</span></div><div style="font-size:11px;color:var(--ink-soft);margin-top:3px">${eqS.desc}</div></div></div>` : '<div style="font-size:12px;color:var(--ink-soft)">None equipped. Summon in Divine Scrolls!</div>'}
+              <div class="micro-label" style="color:var(--gold)">DIVINE SCROLL</div>
+              ${eqS ? `<div class="gear-equipped"><img src="${ASSETS[eqS.art]}" alt="" /><div><div style="font-size:13px;font-weight:700">${eqS.name} <span style="color:var(--nile)">Lv.${state.scrolls[eqS.id].lvl}</span></div><div style="font-size:11px;color:var(--muted);margin-top:3px">${eqS.desc}</div></div></div>` : '<div style="font-size:12px;color:var(--muted)">None equipped. Convene in Divine Scrolls!</div>'}
               <div class="gear-picker" id="scrPick">${ownedS.map(s => `<button class="gear-pill ${o.scroll === s.id ? 'equipped' : ''}" data-sid="${s.id}">${s.name} Lv.${state.scrolls[s.id].lvl}</button>`).join('')}</div>
             </div>
           </div>
@@ -526,10 +586,10 @@ export function bootApp(ASSETS) {
     grid.innerHTML = SHOP_ITEMS.map(it => `
       <div class="item-card">
         <div>
-          <h4 class="serif" style="font-size:14.5px;color:var(--wood)">${it.name}</h4>
-          <p style="font-size:11.5px;color:var(--ink-soft);margin-top:3px">${it.desc}</p>
+          <h4 class="display-sub" style="font-size:14px">${it.name}</h4>
+          <p style="font-size:11.5px;color:var(--muted);margin-top:4px">${it.desc}</p>
         </div>
-        <button class="btn primary" data-sid="${it.id}" ${state.scarabDust < it.cost ? 'disabled' : ''}>${it.cost} ❖</button>
+        <button class="chamfer-btn gold" data-sid="${it.id}" ${state.scarabDust < it.cost ? 'disabled' : ''}>${it.cost} ❖</button>
       </div>
     `).join('');
     grid.querySelectorAll('button[data-sid]').forEach(b => b.onclick = () => {
@@ -551,11 +611,11 @@ export function bootApp(ASSETS) {
       return `
         <div class="item-card">
           <div>
-            <h4 class="serif" style="font-size:14px;color:var(--wood)">${q.title}</h4>
-            <p style="font-size:11.5px;color:var(--ink-soft);margin-top:2px">${q.desc}</p>
-            <div style="font-size:11px;font-weight:800;color:var(--lapis);margin-top:5px">+${q.gold} ☀ • +${q.ankh} ☥ • +${q.dust} ✦</div>
+            <h4 class="display-sub" style="font-size:14px">${q.title}</h4>
+            <p style="font-size:11.5px;color:var(--muted);margin-top:3px">${q.desc}</p>
+            <div style="font-size:11px;font-weight:700;color:var(--gold);margin-top:6px">+${q.gold} ☀ • +${q.ankh} ☥ • +${q.dust} ✦</div>
           </div>
-          <button class="btn ${done && !claimed ? 'primary' : ''}" data-qid="${q.id}" ${!done || claimed ? 'disabled' : ''}>${claimed ? 'CLAIMED' : (done ? 'CLAIM' : 'ACTIVE')}</button>
+          <button class="chamfer-btn ${done && !claimed ? 'gold' : ''}" data-qid="${q.id}" ${!done || claimed ? 'disabled' : ''}>${claimed ? 'CLAIMED' : (done ? 'CLAIM' : 'ACTIVE')}</button>
         </div>
       `;
     }).join('');
@@ -579,6 +639,7 @@ export function bootApp(ASSETS) {
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    renderAmbient(dt);
     if (currentScreen === 'battle') { engine.update(dt); engine.render(); }
     tribT += dt;
     if (tribT > 1 && currentScreen === 'hub') { tribT = 0; updateTributeUI(); }
