@@ -1,0 +1,498 @@
+:root {
+  --wood: #261911;
+  --wood-2: #382519;
+  --papyrus: #f7efe0;
+  --papyrus-2: #eadbc0;
+  --sand-border: #c6ab7d;
+  --ink: #22160f;
+  --ink-soft: #634d3b;
+  --gold: #c68e26;
+  --gold-bright: #f2cc6c;
+  --lapis: #1e4b82;
+  --carnelian: #b53426;
+  --turquoise: #1d7f7c;
+  --amethyst: #6b3d7a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  background: #18100b; color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden; user-select: none;
+}
+
+/* Illuminated Royal Manuscript Display Typography */
+.serif {
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  letter-spacing: 0.04em;
+}
+.engraved {
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+}
+
+.game-root {
+  width: 100vw; height: 100vh;
+  position: relative; overflow: hidden;
+  background: #1a120c;
+}
+
+/* Subtle warm papyrus surface for sub-pages */
+.manuscript-bg {
+  background:
+    radial-gradient(circle at 20% 0%, rgba(242,204,108,0.18), transparent 50%),
+    radial-gradient(circle at 85% 90%, rgba(198,142,38,0.14), transparent 50%),
+    linear-gradient(180deg, #f5ead4, #e7d5b2);
+}
+
+.screen {
+  position: absolute; inset: 0; display: none; flex-direction: column; overflow: hidden;
+}
+.screen.show { display: flex; }
+
+/* Minimalist Per-Page Header (Zero Crowded Nav Bar!) */
+.page-header {
+  height: 58px; padding: 0 26px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: linear-gradient(180deg, rgba(38,25,17,0.96), rgba(30,20,14,0.94));
+  border-bottom: 1.5px solid var(--gold);
+  flex-shrink: 0; z-index: 25;
+}
+.page-header.floating {
+  position: absolute; top: 0; left: 0; right: 0;
+  background: linear-gradient(180deg, rgba(28,18,12,0.82), rgba(28,18,12,0));
+  border-bottom: none;
+}
+.back-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 14px; border-radius: 999px;
+  border: 1px solid rgba(242,204,108,0.5);
+  background: rgba(24,16,11,0.72); color: var(--papyrus);
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+  cursor: pointer; transition: background 0.15s, border-color 0.15s;
+}
+.back-btn:hover { background: rgba(198,142,38,0.28); border-color: var(--gold-bright); }
+.page-title {
+  font-family: "Palatino Linotype", Georgia, serif;
+  font-size: 17px; font-weight: 700; letter-spacing: 0.18em;
+  color: var(--gold-bright); text-transform: uppercase;
+}
+
+.cur-row { display: flex; align-items: center; gap: 9px; }
+.cur-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px;
+  background: rgba(20,13,9,0.74); border: 1px solid rgba(242,204,108,0.42);
+  color: var(--papyrus); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.ico-gold { color: var(--gold-bright); }
+.ico-ankh { color: #79d6cf; }
+.ico-dust { color: #e2b8ff; }
+.ico-scarab { color: #f5b971; }
+
+/* =====================================================
+   1. SANCTUARY HUB (EDITORIAL FULL-BLEED)
+===================================================== */
+.hub-bg { position: absolute; inset: 0; background-size: cover; background-position: center 45%; }
+.hub-veil {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(24,16,11,0.12) 0%, rgba(24,16,11,0.04) 48%, rgba(24,16,11,0.78) 100%);
+}
+.hub-top {
+  position: relative; z-index: 10; padding: 18px 28px 0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.hub-brand { display: flex; align-items: center; gap: 11px; }
+.hub-seal {
+  width: 38px; height: 38px; border-radius: 999px;
+  background: linear-gradient(135deg, #f5d379, #b87b16);
+  border: 2px solid #fff5d6; display: grid; place-items: center;
+  font-size: 18px; color: #22160f; box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+}
+.hub-brand h1 {
+  font-family: "Palatino Linotype", Georgia, serif;
+  font-size: 20px; font-weight: 700; letter-spacing: 0.2em;
+  color: #fff5d6; text-shadow: 0 2px 10px rgba(24,16,11,0.7);
+}
+.hub-body {
+  position: relative; z-index: 8; flex: 1;
+  display: grid; grid-template-columns: 1.3fr 350px; padding: 12px 36px 28px; gap: 24px; align-items: center;
+}
+.hub-hero {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; cursor: pointer;
+}
+.hub-hero img {
+  max-height: 75%; max-width: 90%; object-fit: contain;
+  filter: drop-shadow(0 18px 26px rgba(24,16,11,0.5));
+  transition: transform 0.25s ease;
+}
+.hub-hero:hover img { transform: translateY(-5px); }
+.hub-quote {
+  max-width: 500px; padding: 13px 22px; border-radius: 10px;
+  background: rgba(247,239,224,0.93); border: 1.5px solid var(--gold);
+  box-shadow: 0 10px 26px rgba(0,0,0,0.3); text-align: center; position: relative;
+}
+.hub-quote strong { font-family: "Palatino Linotype", Georgia, serif; font-size: 12px; color: var(--carnelian); letter-spacing: 0.14em; text-transform: uppercase; }
+.hub-quote p { font-family: Georgia, serif; font-size: 14px; color: var(--ink); font-style: italic; margin-top: 4px; }
+
+.hub-menu { display: flex; flex-direction: column; gap: 11px; }
+.tribute-card {
+  padding: 13px 16px; border-radius: 10px;
+  background: rgba(247,239,224,0.95); border: 1.5px solid var(--gold);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.32);
+}
+.hub-door {
+  padding: 15px 20px; border-radius: 10px;
+  border: 1px solid rgba(242,204,108,0.45);
+  background: linear-gradient(135deg, rgba(36,24,16,0.9), rgba(54,36,24,0.86));
+  color: var(--papyrus); text-align: left; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between;
+  transition: transform 0.16s, border-color 0.16s, background 0.16s;
+  position: relative;
+}
+.hub-door:hover { transform: translateX(-6px); border-color: var(--gold-bright); }
+.hub-door.primary {
+  background: linear-gradient(135deg, #c98d22, #ecc058);
+  border-color: #fff3cd; color: #211408;
+}
+.hub-door strong { font-family: "Palatino Linotype", Georgia, serif; font-size: 16px; letter-spacing: 0.08em; display: block; }
+.hub-door span { font-size: 11.5px; opacity: 0.82; }
+.hub-subrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quest-dot {
+  position: absolute; top: 10px; right: 12px; width: 8px; height: 8px;
+  border-radius: 999px; background: #e05342; display: none;
+}
+.quest-dot.show { display: block; }
+
+/* =====================================================
+   2. FULL-BLEED BANNER SPLASH SUMMON HALL
+===================================================== */
+.summon-full {
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  background: #e5cfa2;
+}
+.summon-splash-bg {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  transition: opacity 0.35s ease;
+}
+.summon-splash-veil {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(245,234,212,0.92) 0%, rgba(245,234,212,0.58) 38%, rgba(245,234,212,0) 68%),
+              linear-gradient(0deg, rgba(28,18,12,0.72) 0%, rgba(28,18,12,0) 28%);
+}
+.summon-overlay-ui {
+  position: relative; z-index: 6; height: 100%;
+  padding: 74px 32px 26px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.summon-mid {
+  display: grid; grid-template-columns: 220px 1fr; gap: 32px; align-items: center; flex: 1;
+}
+.banner-rail-float { display: flex; flex-direction: column; gap: 9px; }
+.banner-pill {
+  padding: 12px 14px; border-radius: 10px;
+  border: 1.5px solid rgba(198,142,38,0.45);
+  background: rgba(34,22,15,0.82); backdrop-filter: blur(4px);
+  color: #d6c1a2; text-align: left; cursor: pointer;
+  transition: transform 0.14s, border-color 0.15s, background 0.15s;
+}
+.banner-pill:hover { transform: translateX(4px); border-color: var(--gold-bright); }
+.banner-pill.active {
+  background: linear-gradient(135deg, rgba(242,204,108,0.95), rgba(201,142,38,0.92));
+  border-color: #fff5d6; color: #22160f;
+}
+.banner-pill strong { font-family: "Palatino Linotype", Georgia, serif; font-size: 13.5px; display: block; }
+.banner-pill span { font-size: 10.5px; opacity: 0.85; }
+
+.banner-editorial { max-width: 440px; }
+.banner-editorial .kicker {
+  display: inline-block; padding: 3px 10px; border-radius: 4px;
+  background: var(--carnelian); color: #fff; font-size: 10px; font-weight: 900; letter-spacing: 0.14em;
+}
+.banner-editorial h2 {
+  font-family: "Palatino Linotype", Georgia, serif;
+  font-size: 38px; line-height: 1.1; color: var(--wood); margin-top: 10px;
+}
+.banner-editorial p {
+  font-size: 13.5px; color: #3c2a1d; line-height: 1.55; margin-top: 10px; font-weight: 500;
+}
+.banner-showcase-grid {
+  display: grid; grid-template-columns: repeat(2, 140px); gap: 14px; margin-top: 14px;
+}
+.showcase-tile {
+  background: rgba(247,239,224,0.92); border: 1.5px solid var(--gold);
+  border-radius: 10px; padding: 10px; text-align: center;
+}
+.showcase-tile img { height: 74px; width: 74px; object-fit: contain; }
+.showcase-tile span { display: block; font-size: 11px; font-weight: 800; margin-top: 4px; color: var(--wood); }
+
+.summon-bottom-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.pity-compact {
+  display: flex; align-items: center; gap: 14px;
+  padding: 9px 16px; border-radius: 999px;
+  background: rgba(28,18,12,0.82); border: 1px solid rgba(242,204,108,0.45);
+  color: var(--papyrus); font-size: 12px;
+}
+.pity-compact b { color: var(--gold-bright); }
+
+/* =====================================================
+   3. 3D FOIL-SHIMMER TAROT INCANTATION CARDS (BATTLE & ARSENAL)
+===================================================== */
+.battle-stage { position: relative; flex: 1; min-height: 0; background: #d8b57d; }
+#battleCanvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+
+.battle-top-hud {
+  position: absolute; top: 12px; left: 18px; right: 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  pointer-events: none; z-index: 12;
+}
+.battle-top-hud > * { pointer-events: auto; }
+.round-pill {
+  padding: 6px 14px; border-radius: 999px;
+  background: rgba(34,22,15,0.88); border: 1.5px solid var(--gold);
+  color: var(--gold-bright); font-family: "Palatino Linotype", Georgia, serif; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em;
+}
+.queue-bar {
+  display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px;
+  background: rgba(34,22,15,0.86); border: 1.5px solid rgba(242,204,108,0.5);
+}
+.q-slot {
+  width: 40px; height: 40px; border-radius: 8px; border: 1.5px dashed rgba(242,204,108,0.45);
+  background: rgba(255,255,255,0.06); display: grid; place-items: center;
+  color: #ccb89c; font-size: 11px; font-weight: 800; cursor: pointer; overflow: hidden; position: relative;
+}
+.q-slot.filled { border-style: solid; border-color: var(--gold-bright); background: var(--papyrus); }
+.q-slot img { width: 100%; height: 100%; object-fit: cover; }
+.q-slot .q-star { position: absolute; bottom: 0; right: 0; background: rgba(34,22,15,0.85); color: var(--gold-bright); padding: 0 3px; font-size: 8.5px; font-weight: 900; }
+
+.battle-toast {
+  position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+  padding: 6px 18px; border-radius: 999px;
+  background: rgba(34,22,15,0.92); border: 1.5px solid var(--gold);
+  color: var(--gold-bright); font-size: 12px; font-weight: 800;
+  opacity: 0; pointer-events: none; transition: opacity 0.22s; z-index: 20;
+}
+.battle-toast.show { opacity: 1; }
+
+.ult-cutin {
+  position: absolute; left: 0; right: 0; top: 24%; height: 130px;
+  background: linear-gradient(90deg, rgba(34,22,15,0) 0%, rgba(34,22,15,0.94) 18%, rgba(56,35,21,0.95) 82%, rgba(34,22,15,0) 100%);
+  border-top: 2px solid var(--gold-bright); border-bottom: 2px solid var(--gold-bright);
+  display: flex; align-items: center; justify-content: center; gap: 22px;
+  pointer-events: none; opacity: 0; transform: scaleY(0.2);
+  transition: opacity 0.16s, transform 0.22s cubic-bezier(.16,1.2,.3,1); z-index: 30;
+}
+.ult-cutin.show { opacity: 1; transform: scaleY(1); }
+.ult-cutin img { height: 158px; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.55)); }
+
+.card-dock {
+  height: 196px; padding: 10px 20px 14px;
+  background: linear-gradient(180deg, #2b1c13, #1a110b);
+  border-top: 2px solid var(--gold);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  flex-shrink: 0; z-index: 15;
+}
+.hand-row { display: flex; align-items: center; justify-content: center; gap: 11px; flex: 1; perspective: 900px; }
+
+/* Ornate Tarot-Style Action Incantation Card */
+.tarot-card {
+  position: relative; width: 122px; height: 168px;
+  border-radius: 10px;
+  border: 2px solid var(--sand-border);
+  background: #241811;
+  overflow: hidden;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+  display: flex; flex-direction: column;
+}
+.tarot-card:hover { z-index: 10; box-shadow: 0 16px 28px rgba(0,0,0,0.55); border-color: var(--gold-bright); }
+.tarot-card.el-sun { border-color: #d49c2a; }
+.tarot-card.el-duat { border-color: #8b569e; }
+.tarot-card.el-nile { border-color: #299692; }
+.tarot-card.el-flame { border-color: #c94638; }
+.tarot-card.star2 { box-shadow: 0 6px 18px rgba(242,204,108,0.38); border-color: var(--gold-bright); }
+.tarot-card.star3, .tarot-card.ult { box-shadow: 0 8px 24px rgba(242,204,108,0.6); border-color: #fff4cf; }
+.tarot-card.swapping { outline: 3px solid #79d6cf; transform: translateY(-12px); }
+
+/* Animated Gold-Leaf Foil Shimmer on ★2, ★3 & ULT */
+.tarot-card.star2::after, .tarot-card.star3::after, .tarot-card.ult::after {
+  content: ""; position: absolute; inset: -40%;
+  background: linear-gradient(115deg, transparent 36%, rgba(255,244,200,0.34) 48%, rgba(242,204,108,0.5) 52%, transparent 64%);
+  transform: translateX(-120%);
+  animation: foilSweep 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes foilSweep {
+  0%, 40% { transform: translateX(-110%); }
+  75%, 100% { transform: translateX(110%); }
+}
+
+.tarot-art {
+  position: relative; width: 100%; height: 96px; overflow: hidden; flex-shrink: 0;
+  border-bottom: 1.5px solid var(--gold);
+}
+.tarot-art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s; }
+.tarot-card:hover .tarot-art img { transform: scale(1.08); }
+.tarot-crest {
+  position: absolute; top: 5px; left: 5px;
+  padding: 2px 6px; border-radius: 4px;
+  background: rgba(24,16,11,0.82); border: 1px solid rgba(242,204,108,0.6);
+  font-size: 9.5px; font-weight: 900; color: #fff;
+}
+.tarot-rank {
+  position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+  padding: 1px 8px; border-radius: 999px;
+  background: rgba(24,16,11,0.88); border: 1px solid var(--gold-bright);
+  font-size: 9.5px; font-weight: 900; color: var(--gold-bright); letter-spacing: 1px;
+  white-space: nowrap;
+}
+.tarot-body {
+  flex: 1; background: linear-gradient(180deg, #faf2df, #e8d5ae);
+  padding: 6px 6px 5px; display: flex; flex-direction: column; justify-content: center; text-align: center;
+}
+.tarot-name { font-family: "Palatino Linotype", Georgia, serif; font-size: 11px; font-weight: 700; color: var(--wood); line-height: 1.1; }
+.tarot-desc { font-size: 8.8px; color: var(--ink-soft); line-height: 1.22; margin-top: 3px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.swap-mini {
+  position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 999px;
+  border: 1px solid var(--gold-bright); background: rgba(24,16,11,0.86); color: var(--gold-bright);
+  font-size: 11px; font-weight: 900; cursor: pointer; display: grid; place-items: center; z-index: 4;
+}
+
+.dock-side { display: flex; flex-direction: column; gap: 8px; width: 138px; flex-shrink: 0; }
+
+/* =====================================================
+   4. UNCLUTTERED DEITIES CHAMBER (3 INNER SUB-TABS)
+===================================================== */
+.roster-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px 1fr; overflow: hidden; }
+.roster-list {
+  background: rgba(234,219,192,0.75); border-right: 1.5px solid var(--sand-border);
+  padding: 18px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+}
+.deity-row {
+  padding: 9px 10px; border-radius: 10px; border: 1.5px solid var(--sand-border);
+  background: var(--papyrus); display: flex; align-items: center; gap: 10px; cursor: pointer;
+}
+.deity-row.selected { border-color: var(--wood); background: #fff9ea; box-shadow: 0 4px 12px rgba(36,24,17,0.12); }
+.deity-row.locked { opacity: 0.48; }
+.deity-row img { width: 44px; height: 50px; object-fit: contain; background: #e8d5ae; border-radius: 7px; padding: 2px; }
+.in-squad-badge { padding: 2px 6px; border-radius: 4px; background: var(--lapis); color: #fff; font-size: 9px; font-weight: 800; }
+
+.deity-stage { padding: 24px 36px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+.subtab-bar { display: flex; gap: 8px; border-bottom: 1.5px solid var(--sand-border); padding-bottom: 10px; }
+.subtab-btn {
+  padding: 7px 16px; border-radius: 999px; border: 1px solid transparent;
+  background: transparent; color: var(--ink-soft); font-size: 12px; font-weight: 800; letter-spacing: 0.05em; cursor: pointer;
+}
+.subtab-btn.active { background: var(--wood); color: var(--gold-bright); border-color: var(--gold); }
+
+.overview-grid { display: grid; grid-template-columns: 280px 1fr; gap: 32px; align-items: center; flex: 1; }
+.portrait-plinth {
+  border-radius: 14px; border: 2px solid var(--gold);
+  background: radial-gradient(circle at 50% 40%, #fff9ea, #e3cb98);
+  padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.portrait-plinth img { height: 260px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 12px 18px rgba(36,24,17,0.25)); }
+
+.tarot-showcase { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; padding-top: 6px; }
+.tarot-showcase .tarot-card { width: 196px; height: 266px; cursor: default; }
+.tarot-showcase .tarot-art { height: 142px; }
+.tarot-showcase .tarot-name { font-size: 14px; }
+.tarot-showcase .tarot-desc { font-size: 10.5px; -webkit-line-clamp: 4; }
+
+.gear-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 760px; }
+.gear-slot-box { border-radius: 12px; border: 1.5px solid var(--gold); background: var(--papyrus); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.gear-equipped { display: flex; align-items: center; gap: 12px; }
+.gear-equipped img { width: 58px; height: 58px; object-fit: contain; background: #ead9b7; border-radius: 8px; padding: 4px; }
+.gear-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.gear-pill { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--sand-border); background: #efe1c1; font-size: 11px; font-weight: 700; cursor: pointer; }
+.gear-pill.equipped { background: var(--wood); color: var(--gold-bright); border-color: var(--gold); }
+.sig-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; background: var(--carnelian); color: #fff; font-size: 9px; font-weight: 800; margin-left: 4px; }
+
+/* CAMPAIGN MAP, SHOP, QUESTS */
+.map-pad { padding: 24px 36px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 18px; }
+.chapter-box { border-radius: 14px; border: 1.5px solid var(--sand-border); background: var(--papyrus); padding: 16px 20px; }
+.stage-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
+.stage-card { padding: 12px 10px; border-radius: 10px; border: 1.5px solid var(--sand-border); background: #efe1c1; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.stage-card.boss { border-color: var(--carnelian); background: #f8ded8; }
+.stage-card.selected { border-color: var(--wood); background: #f9e4ad; }
+.stage-card:disabled { opacity: 0.42; cursor: not-allowed; }
+.stage-preview { border-radius: 14px; border: 2px solid var(--gold); background: var(--papyrus); padding: 16px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+
+.card-list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 13px; }
+.item-card { border-radius: 11px; border: 1.5px solid var(--sand-border); background: var(--papyrus); padding: 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* BUTTONS */
+.btn {
+  padding: 9px 16px; border-radius: 8px; border: 1.5px solid #8a6424;
+  background: var(--papyrus); color: var(--ink); font-size: 12px; font-weight: 800; cursor: pointer;
+}
+.btn:hover:not(:disabled) { background: #fff8e6; }
+.btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn.primary { background: linear-gradient(180deg, #f2cc6c, #c4881c); border-color: #7a510c; color: #211408; }
+.btn.dark { background: var(--wood); color: var(--gold-bright); border-color: var(--gold); }
+
+/* OVERLAYS: BREAK THE SEAL CUTSCENE, REVEAL, REPORT, DETAILS */
+.overlay {
+  position: fixed; inset: 0; background: rgba(18,12,8,0.88); backdrop-filter: blur(5px);
+  display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px;
+}
+.overlay.show { display: flex; }
+
+.cutscene-overlay {
+  position: fixed; inset: 0; background: #140d09; display: none; z-index: 120;
+}
+.cutscene-overlay.show { display: block; }
+#cutsceneCanvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+.cutscene-skip {
+  position: absolute; top: 20px; right: 24px; padding: 8px 18px; border-radius: 999px;
+  border: 1.5px solid rgba(242,204,108,0.65); background: rgba(24,16,11,0.75);
+  color: var(--gold-bright); font-size: 12px; font-weight: 800; letter-spacing: 0.1em; cursor: pointer; z-index: 5;
+}
+.cutscene-hint {
+  position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%);
+  padding: 8px 22px; border-radius: 999px;
+  background: rgba(24,16,11,0.82); border: 1px solid rgba(242,204,108,0.55);
+  color: var(--gold-bright); font-family: "Palatino Linotype", Georgia, serif;
+  font-size: 13px; letter-spacing: 0.14em; pointer-events: none; white-space: nowrap;
+}
+
+.reveal-panel {
+  width: min(880px, 95vw); max-height: 90vh; overflow-y: auto;
+  border-radius: 16px; border: 2px solid var(--gold);
+  background: linear-gradient(180deg, #f8efd9, #e5d0a4);
+  padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.cartouche-grid { width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.cartouche-grid.single { grid-template-columns: 205px; justify-content: center; }
+.cartouche {
+  position: relative; border-radius: 28px 28px 12px 12px; border: 2px solid var(--sand-border);
+  background: linear-gradient(180deg, #fcf6e6, #e8d5ae); padding: 12px 8px; min-height: 168px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  cursor: pointer; text-align: center;
+}
+.cartouche.revealed { animation: cPop 0.34s cubic-bezier(.18,1.4,.4,1); }
+@keyframes cPop { 0% { transform: scale(0.8); filter: brightness(1.4); } 100% { transform: scale(1); filter: brightness(1); } }
+.cartouche.r-rare { border-color: var(--turquoise); }
+.cartouche.r-epic { border-color: var(--amethyst); }
+.cartouche.r-legendary { border-color: var(--gold); background: linear-gradient(180deg, #fff7df, #f1d184); }
+.cartouche.r-mythic { border-color: var(--carnelian); background: linear-gradient(180deg, #fff1dc, #f4c193); }
+.cartouche img { width: 78px; height: 86px; object-fit: contain; }
+.c-badge { position: absolute; top: 6px; right: 7px; padding: 2px 6px; border-radius: 4px; font-size: 8.5px; font-weight: 900; background: var(--gold); color: #211408; }
+.c-badge.up { background: var(--turquoise); color: #fff; }
+
+.report-modal {
+  width: min(560px, 94vw); border-radius: 16px; border: 2px solid var(--gold);
+  background: var(--papyrus); padding: 22px; display: flex; flex-direction: column; gap: 14px;
+}
+.rep-row { display: grid; grid-template-columns: 120px 1fr 56px; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; }
+.rep-track { height: 10px; border-radius: 5px; background: #e0cfa8; overflow: hidden; }
+.rep-track i { display: block; height: 100%; border-radius: 5px; }
