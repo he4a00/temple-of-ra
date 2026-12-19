@@ -8,6 +8,8 @@ const HD_ASSETS = {
   bg_giza: './art/bg_giza.jpg',
   splash_ra: './art/splash_ra.jpg',
   splash_anubis: './art/splash_anubis.jpg',
+  splash_medjay: './art/splash_medjay.jpg',
+  splash_lotus: './art/splash_lotus.jpg',
   splash_weapons: './art/splash_weapons.jpg',
   splash_scrolls: './art/splash_scrolls.jpg',
   card_medjay: './art/card_medjay.jpg',

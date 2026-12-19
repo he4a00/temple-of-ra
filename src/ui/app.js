@@ -90,10 +90,15 @@ export function bootApp(ASSETS) {
     el.addEventListener('pointerleave', () => { el.style.transform = ''; });
   }
 
+  const HD_DEITY_SPLASHES = {
+    ra: ASSETS.splash_ra,
+    anubis: ASSETS.splash_anubis,
+    medjay: ASSETS.splash_medjay,
+    lotus: ASSETS.splash_lotus,
+  };
+
   function splashForDeity(id) {
-    if (id === 'ra') return ASSETS.splash_ra;
-    if (id === 'anubis') return ASSETS.splash_anubis;
-    return ASSETS['card_' + id] || ASSETS.splash_ra;
+    return HD_DEITY_SPLASHES[id] || ASSETS['card_' + id] || ASSETS.splash_ra;
   }
 
   function rarityColor(r) {
@@ -154,9 +159,7 @@ export function bootApp(ASSETS) {
   ========================================================= */
   function renderHub() {
     const fav = DEITY_MAP[state.favoriteDeity] || DEITIES[0];
-    const bgUrl = state.favoriteDeity === 'anubis'
-      ? ASSETS.splash_anubis
-      : (state.favoriteDeity === 'ra' || state.favoriteDeity === 'medjay' ? ASSETS.splash_ra : splashForDeity(fav.id));
+    const bgUrl = HD_DEITY_SPLASHES[fav.id] || ASSETS.splash_ra;
     document.getElementById('hubBg').style.backgroundImage = `url(${bgUrl})`;
     document.getElementById('hubDeityName').textContent = `${fav.name} — ${fav.title}`;
     document.getElementById('hubDeityQuote').textContent = `"${fav.quotes[quoteIdx % fav.quotes.length]}"`;
@@ -312,11 +315,20 @@ export function bootApp(ASSETS) {
      4. FULL-HD CONVENE HALL (WITH WEAPON / SCROLL SWITCHER!)
   ========================================================= */
   function renderSummonHall() {
+    const splashMap = {
+      featured: ASSETS.splash_ra,
+      permanent: ASSETS.splash_anubis,
+      weapons: ASSETS.splash_weapons,
+      scrolls: ASSETS.splash_scrolls,
+    };
+
     const rail = document.getElementById('bannerRail');
     rail.innerHTML = BANNERS.map(b => `
-      <button class="banner-pill ${state.selectedBanner === b.id ? 'active' : ''}" data-bnr="${b.id}">
-        <strong>${b.name}</strong>
-        <span>${b.tag}</span>
+      <button class="banner-pill ${state.selectedBanner === b.id ? 'active' : ''}" data-bnr="${b.id}" style="background-image:url(${splashMap[b.id]})">
+        <span class="bp-inner">
+          <span class="bp-tag">${b.tag}</span>
+          <strong>${b.name}</strong>
+        </span>
       </button>
     `).join('');
     rail.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
@@ -324,12 +336,6 @@ export function bootApp(ASSETS) {
     }));
 
     const b = getBanner(state.selectedBanner), pt = state.pity[b.id];
-    const splashMap = {
-      featured: ASSETS.splash_ra,
-      permanent: ASSETS.splash_anubis,
-      weapons: ASSETS.splash_weapons,
-      scrolls: ASSETS.splash_scrolls,
-    };
     document.getElementById('summonSplashBg').style.backgroundImage = `url(${splashMap[b.id]})`;
     document.getElementById('bnrKicker').textContent = b.sub;
     document.getElementById('bnrTitle').textContent = b.name;
@@ -364,9 +370,9 @@ export function bootApp(ASSETS) {
       document.getElementById('relicFocus').innerHTML = `
         <img src="${ASSETS[cur.art]}" alt="" />
         <div>
-          <div style="font-size:10px;font-weight:900;letter-spacing:0.14em;color:${col}">${RARITY[cur.rarity].label}${cur.sigFor ? ` • SIGNATURE: ${DEITY_MAP[cur.sigFor].name}` : ''}</div>
-          <div class="display-sub" style="font-size:16px;margin-top:2px">${cur.name}</div>
-          <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;line-height:1.4">${cur.desc}${cur.sigDesc ? ` <span style="color:#f5c25b">${cur.sigDesc}</span>` : ''}</div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;color:${col}">${RARITY[cur.rarity].label}${cur.sigFor ? ` • Signature: ${DEITY_MAP[cur.sigFor].name}` : ''}</div>
+          <div class="display-sub" style="font-size:18px;margin-top:2px">${cur.name}</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.45">${cur.desc}${cur.sigDesc ? ` <span style="color:#f5c25b">${cur.sigDesc}</span>` : ''}</div>
         </div>
       `;
     } else {
@@ -374,11 +380,11 @@ export function bootApp(ASSETS) {
     }
 
     document.getElementById('cost1').innerHTML = (b.usesAnkh && state.ankh >= 1)
-      ? `<img src="${ASSETS.ico_ankh}" class="cur-img sm"/> 1 ANKH`
-      : `<img src="${ASSETS.ico_gold}" class="cur-img sm"/> ${b.costGold} GOLD`;
+      ? `<img src="${ASSETS.ico_ankh}" class="cur-img sm"/> 1 Ankh`
+      : `<img src="${ASSETS.ico_gold}" class="cur-img sm"/> ${b.costGold} Gold`;
     document.getElementById('cost10').innerHTML = (b.usesAnkh && state.ankh >= 10)
-      ? `<img src="${ASSETS.ico_ankh}" class="cur-img sm"/> 10 ANKH`
-      : `<img src="${ASSETS.ico_gold}" class="cur-img sm"/> ${(b.costGold * 10).toLocaleString()} GOLD`;
+      ? `<img src="${ASSETS.ico_ankh}" class="cur-img sm"/> 10 Ankh`
+      : `<img src="${ASSETS.ico_gold}" class="cur-img sm"/> ${(b.costGold * 10).toLocaleString()} Gold`;
     document.getElementById('btnPull1').disabled = !canPull(b, 1);
     document.getElementById('btnPull10').disabled = !canPull(b, 10);
   }
@@ -403,21 +409,33 @@ export function bootApp(ASSETS) {
     const bgEl = document.getElementById('spotlightBg');
     const relicWrap = document.getElementById('spotlightRelicWrap');
 
-    // Reset zoom animation cleanly
-    bgEl.classList.remove('anim');
+    // Reset zoom & framing state cleanly
+    bgEl.classList.remove('anim', 'blurred-ambient');
+    relicWrap.classList.remove('portrait-card');
     void bgEl.offsetWidth;
     bgEl.classList.add('anim');
 
     if (p.kind === 'deity') {
-      bgEl.style.backgroundImage = `url(${splashForDeity(p.item.id)})`;
-      relicWrap.style.display = 'none';
-      document.getElementById('spotlightRarity').textContent = `${RARITY[p.rarity].label} RESONATOR • ${ELEMENTS[p.item.element].label.toUpperCase()}`;
+      const hdSplash = HD_DEITY_SPLASHES[p.item.id];
+      if (hdSplash) {
+        bgEl.style.backgroundImage = `url(${hdSplash})`;
+        relicWrap.style.display = 'none';
+      } else {
+        // Keep native card art sharp inside a framed portrait over a softly blurred backdrop
+        const cardArt = ASSETS['card_' + p.item.id] || ASSETS.splash_ra;
+        bgEl.style.backgroundImage = `url(${cardArt})`;
+        bgEl.classList.add('blurred-ambient');
+        relicWrap.style.display = 'grid';
+        relicWrap.classList.add('portrait-card');
+        document.getElementById('spotlightRelicImg').src = cardArt;
+      }
+      document.getElementById('spotlightRarity').textContent = `${RARITY[p.rarity].label} Resonator • ${ELEMENTS[p.item.element].label}`;
       document.getElementById('spotlightSub').textContent = `"${p.item.quotes[0]}"`;
     } else {
       bgEl.style.backgroundImage = `url(${p.kind === 'weapon' ? ASSETS.splash_weapons : ASSETS.splash_scrolls})`;
       relicWrap.style.display = 'grid';
       document.getElementById('spotlightRelicImg').src = ASSETS[p.item.art];
-      document.getElementById('spotlightRarity').textContent = `${RARITY[p.rarity].label} ${p.kind === 'weapon' ? 'SACRED WEAPON' : 'DIVINE SCROLL'}`;
+      document.getElementById('spotlightRarity').textContent = `${RARITY[p.rarity].label} ${p.kind === 'weapon' ? 'Sacred Weapon' : 'Divine Scroll'}`;
       document.getElementById('spotlightSub').textContent = p.item.desc;
     }
 
