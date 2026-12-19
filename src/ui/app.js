@@ -470,14 +470,21 @@ export function bootApp(ASSETS) {
     const grid = document.getElementById('cartoucheGrid');
     grid.className = 'summary-strip' + (pendingPulls.length === 1 ? ' single' : '');
     grid.innerHTML = pendingPulls.map(p => {
-      const imgSrc = p.kind === 'deity' ? ASSETS['card_' + p.item.id] : ASSETS[p.item.art];
+      const imgSrc = p.kind === 'deity' ? (HD_DEITY_SPLASHES[p.item.id] || ASSETS['card_' + p.item.id]) : ASSETS[p.item.art];
       const tag = p.isNew ? '<span class="c-badge">NEW</span>' : (p.up ? `<span class="c-badge up">${p.kind === 'deity' ? '★ UP' : '+1'}</span>` : '');
+      const starCount = p.rarity === 'mythic' ? 5 : p.rarity === 'legendary' ? 5 : p.rarity === 'epic' ? 4 : 3;
+      const el = p.kind === 'deity' ? ELEMENTS[p.item.element] : null;
       return `
         <div class="sum-card r-${p.rarity} ${p.kind !== 'deity' ? 'is-item' : ''}">
+          <span class="card-corner tl"></span><span class="card-corner tr"></span>
+          <span class="card-corner bl"></span><span class="card-corner br"></span>
+          ${el ? `<span class="sum-el" style="color:${el.color}">${el.icon}</span>` : ''}
           ${tag}
           <img src="${imgSrc}" alt="" />
+          <div class="sum-holo"></div>
           <div class="sum-foot">
-            <div style="font-size:8px;font-weight:900;color:${rarityColor(p.rarity)};letter-spacing:0.1em">${RARITY[p.rarity].label}</div>
+            <div class="sum-stars" style="color:${rarityColor(p.rarity)}">${'★'.repeat(starCount)}</div>
+            <div class="sum-rarity" style="color:${rarityColor(p.rarity)}">${RARITY[p.rarity].label}</div>
             <div class="sum-name">${p.item.name}</div>
           </div>
         </div>
@@ -587,11 +594,16 @@ export function bootApp(ASSETS) {
     } else if (rosterSubTab === 'cards') {
       bodyHtml = `
         <div class="tarot-showcase" id="tarotShowcase">
-          ${d.cards.map(c => `
-            <div class="tarot-card el-${d.element} star2">
+          ${d.cards.map((c, idx) => {
+            const typeTag = c.type === 'heal' ? '✚ MEND' : c.type === 'buff' ? '⛨ WARD' : (c.target === 'all' ? '❖ AOE' : '⚔ STRIKE');
+            return `
+            <div class="tarot-card el-${d.element} slot-s${idx + 1} star2">
+              <span class="card-corner tl"></span><span class="card-corner tr"></span>
+              <span class="card-corner bl"></span><span class="card-corner br"></span>
               <div class="tarot-art">
                 <img src="${ASSETS['card_' + d.id]}" alt="" />
-                <span class="tarot-crest" style="color:${el.color}">${el.icon} ${el.label}</span>
+                <div class="tarot-fx"></div>
+                <span class="tarot-crest" style="color:${el.color}">${el.icon} ${typeTag}</span>
                 <span class="tarot-rank">★1 → ★3</span>
               </div>
               <div class="tarot-body">
@@ -599,12 +611,16 @@ export function bootApp(ASSETS) {
                 <div class="tarot-desc"><b>★1:</b> ${c.desc[0]}<br><b>★3:</b> ${c.desc[2]}</div>
               </div>
             </div>
-          `).join('')}
-          <div class="tarot-card el-${d.element} ult">
+          `;
+          }).join('')}
+          <div class="tarot-card el-${d.element} slot-ult ult">
+            <span class="card-corner tl"></span><span class="card-corner tr"></span>
+            <span class="card-corner bl"></span><span class="card-corner br"></span>
             <div class="tarot-art">
-              <img src="${ASSETS['card_' + d.id]}" alt="" />
-              <span class="tarot-crest" style="color:var(--gold)">5 MOXIE</span>
-              <span class="tarot-rank">ULTIMATE</span>
+              <img src="${HD_DEITY_SPLASHES[d.id] || ASSETS['card_' + d.id]}" alt="" />
+              <div class="tarot-fx"></div>
+              <span class="tarot-crest" style="color:var(--gold-bright)">✦ 5 MOXIE</span>
+              <span class="tarot-rank">✦ ULTIMATE</span>
             </div>
             <div class="tarot-body">
               <div class="tarot-name">${d.ult.name}</div>

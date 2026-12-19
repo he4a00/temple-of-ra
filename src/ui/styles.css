@@ -398,36 +398,81 @@ html, body {
 .card-dock { height: 206px; padding: 12px 22px 14px; background: linear-gradient(180deg, rgba(10,14,24,0.94), #060911); border-top: 1px solid var(--border-gold); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; z-index: 15; }
 .hand-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex: 1; perspective: 1000px; }
 
+/* Ornate Egyptian Corner Filigree (shared by Battle Tarot & Summary Cards) */
+.card-corner {
+  position: absolute; width: 12px; height: 12px; z-index: 6; pointer-events: none;
+  border-color: rgba(236, 194, 108, 0.72); border-style: solid; border-width: 0;
+}
+.card-corner.tl { top: 4px; left: 4px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 3px; }
+.card-corner.tr { top: 4px; right: 4px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 3px; }
+.card-corner.bl { bottom: 4px; left: 4px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 3px; }
+.card-corner.br { bottom: 4px; right: 4px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 3px; }
+
 .tarot-card {
-  position: relative; width: 126px; height: 174px; border-radius: 8px;
-  border: 1.5px solid rgba(255,255,255,0.18); background: #0d1324;
+  position: relative; width: 132px; height: 178px; border-radius: 10px;
+  border: 1.5px solid rgba(236, 194, 108, 0.32); background: linear-gradient(180deg, #131b32, #090d1a);
   overflow: hidden; cursor: pointer; transform-style: preserve-3d;
   transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s;
-  box-shadow: 0 10px 24px rgba(0,0,0,0.6); display: flex; flex-direction: column;
+  box-shadow: 0 12px 26px rgba(0,0,0,0.65), inset 0 0 0 1px rgba(255,255,255,0.06);
+  display: flex; flex-direction: column;
 }
-.tarot-card:hover { z-index: 10; border-color: var(--gold); box-shadow: 0 18px 34px rgba(0,0,0,0.75); }
-.tarot-card.el-sun { border-top: 3px solid var(--sun); }
-.tarot-card.el-duat { border-top: 3px solid var(--duat); }
-.tarot-card.el-nile { border-top: 3px solid var(--nile); }
-.tarot-card.el-flame { border-top: 3px solid var(--flame); }
-.tarot-card.star2 { border-color: var(--gold); box-shadow: 0 0 22px rgba(236,194,108,0.3); }
-.tarot-card.star3, .tarot-card.ult { border-color: var(--gold-bright); box-shadow: 0 0 28px rgba(236,194,108,0.55); }
+.tarot-card:hover { z-index: 10; border-color: var(--gold-bright); box-shadow: 0 18px 36px rgba(0,0,0,0.8), 0 0 22px rgba(236,194,108,0.28); }
+.tarot-card.el-sun { border-top: 2.5px solid var(--sun); }
+.tarot-card.el-duat { border-top: 2.5px solid var(--duat); }
+.tarot-card.el-nile { border-top: 2.5px solid var(--nile); }
+.tarot-card.el-flame { border-top: 2.5px solid var(--flame); }
+.tarot-card.star2 { border-color: var(--gold); box-shadow: 0 0 22px rgba(236,194,108,0.34), 0 10px 24px rgba(0,0,0,0.65); }
+.tarot-card.star3 { border-color: var(--gold-bright); box-shadow: 0 0 28px rgba(236,194,108,0.55), 0 10px 24px rgba(0,0,0,0.7); }
+.tarot-card.ult {
+  border-color: #fde68a;
+  box-shadow: 0 0 32px rgba(255, 196, 86, 0.55), 0 0 14px rgba(255, 77, 121, 0.35);
+}
+.tarot-card.ult .card-corner { border-color: #fff6d1; width: 15px; height: 15px; }
 .tarot-card.swapping { outline: 2px solid #38bdf8; transform: translateY(-12px); }
 .tarot-card.star2::after, .tarot-card.star3::after, .tarot-card.ult::after {
-  content: ""; position: absolute; inset: -40%;
-  background: linear-gradient(115deg, transparent 36%, rgba(255,255,255,0.22) 48%, rgba(236,194,108,0.42) 52%, transparent 64%);
+  content: ""; position: absolute; inset: -40%; z-index: 5;
+  background: linear-gradient(115deg, transparent 36%, rgba(255,255,255,0.24) 48%, rgba(236,194,108,0.44) 52%, transparent 64%);
   transform: translateX(-120%); animation: foilSweep 3s ease-in-out infinite; pointer-events: none;
 }
 @keyframes foilSweep { 0%, 40% { transform: translateX(-110%); } 75%, 100% { transform: translateX(110%); } }
-.tarot-art { position: relative; width: 100%; height: 106px; overflow: hidden; flex-shrink: 0; }
-.tarot-art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s; }
-.tarot-card:hover .tarot-art img { transform: scale(1.08); }
-.tarot-crest { position: absolute; top: 5px; left: 5px; padding: 2px 6px; border-radius: 4px; background: rgba(7,10,18,0.82); font-size: 9px; font-weight: 700; }
-.tarot-rank { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); padding: 1px 9px; border-radius: 999px; background: rgba(7,10,18,0.88); border: 1px solid var(--gold); font-size: 9px; font-weight: 700; color: var(--gold-bright); white-space: nowrap; }
-.tarot-body { flex: 1; background: linear-gradient(180deg, #121a30, #0a0f1d); padding: 7px 7px 6px; display: flex; flex-direction: column; justify-content: center; text-align: center; border-top: 1px solid rgba(236,194,108,0.28); }
-.tarot-name { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #fff8e6; line-height: 1.1; }
+.tarot-art { position: relative; width: 100%; height: 108px; overflow: hidden; flex-shrink: 0; }
+.tarot-art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.28s ease; }
+
+/* Distinct per-skill composition & elemental energy treatment */
+.tarot-card.slot-s1 .tarot-art img { object-position: center 14%; transform: scale(1.16); }
+.tarot-card.slot-s2 .tarot-art img { object-position: center 38%; transform: scale(1.04); filter: saturate(1.18) contrast(1.06); }
+.tarot-card.slot-ult .tarot-art img { object-position: center 20%; transform: scale(1.06); filter: saturate(1.22) brightness(1.08); }
+.tarot-card:hover .tarot-art img { transform: scale(1.22); }
+
+.tarot-fx { position: absolute; inset: 0; pointer-events: none; }
+.tarot-card.slot-s1 .tarot-fx {
+  background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 45%, rgba(7,10,18,0.72) 100%);
+}
+.tarot-card.slot-s2 .tarot-fx {
+  background: radial-gradient(circle at 80% 20%, rgba(56,189,248,0.28), transparent 55%), linear-gradient(180deg, transparent 40%, rgba(7,10,18,0.8) 100%);
+}
+.tarot-card.slot-ult .tarot-fx {
+  background: radial-gradient(circle at 50% 25%, rgba(250,232,184,0.34), transparent 60%), linear-gradient(180deg, transparent 32%, rgba(20,10,28,0.85) 100%);
+}
+
+.tarot-crest {
+  position: absolute; top: 7px; left: 7px; z-index: 4;
+  padding: 2px 7px; border-radius: 999px;
+  background: rgba(7,10,18,0.84); border: 1px solid rgba(255,255,255,0.14);
+  font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em; backdrop-filter: blur(6px);
+}
+.tarot-rank {
+  position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); z-index: 4;
+  padding: 1px 10px; border-radius: 999px;
+  background: rgba(7,10,18,0.92); border: 1px solid var(--gold);
+  font-size: 9px; font-weight: 700; color: var(--gold-bright); white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+}
+.tarot-card.ult .tarot-rank { background: linear-gradient(90deg, #f5c25b, #ff4d79); color: #fff; border-color: #fff6d1; }
+.tarot-body { flex: 1; background: linear-gradient(180deg, #131c34, #090e1c); padding: 7px 8px 6px; display: flex; flex-direction: column; justify-content: center; text-align: center; border-top: 1px solid rgba(236,194,108,0.34); }
+.tarot-name { font-family: var(--font-display); font-size: 13.5px; font-weight: 700; color: #fff8e6; line-height: 1.08; }
 .tarot-desc { font-size: 9px; color: var(--muted); line-height: 1.25; margin-top: 3px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.swap-mini { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--gold); background: rgba(7,10,18,0.88); color: var(--gold); font-size: 11px; font-weight: 700; cursor: pointer; display: grid; place-items: center; z-index: 4; }
+.swap-mini { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--gold); background: rgba(7,10,18,0.9); color: var(--gold); font-size: 11px; font-weight: 700; cursor: pointer; display: grid; place-items: center; z-index: 7; }
 .dock-side { display: flex; flex-direction: column; gap: 8px; width: 152px; flex-shrink: 0; }
 
 /* =====================================================
@@ -546,19 +591,40 @@ html, body {
 .summary-strip { width: 100%; display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
 .summary-strip.single { grid-template-columns: 200px; justify-content: center; }
 .sum-card {
-  position: relative; height: 220px; border-radius: 8px; overflow: hidden;
-  border: 1.5px solid var(--border); background: #0e1526;
+  position: relative; height: 238px; border-radius: 10px; overflow: hidden;
+  border: 1.5px solid rgba(255,255,255,0.16); background: #0d1324;
   display: flex; flex-direction: column; justify-content: flex-end; text-align: center;
+  box-shadow: 0 12px 24px rgba(0,0,0,0.6);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-.sum-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.sum-card.is-item img { object-fit: contain; padding: 18px 8px 48px; }
-.sum-card.r-rare { border-color: var(--nile); box-shadow: inset 0 -40px 30px rgba(56,189,248,0.22); }
-.sum-card.r-epic { border-color: var(--duat); box-shadow: inset 0 -45px 35px rgba(192,132,252,0.3); }
-.sum-card.r-legendary { border-color: var(--gold); box-shadow: 0 0 22px rgba(236,194,108,0.38), inset 0 -50px 35px rgba(236,194,108,0.32); }
-.sum-card.r-mythic { border-color: var(--mythic); box-shadow: 0 0 28px rgba(255,77,121,0.52), inset 0 -55px 40px rgba(255,77,121,0.36); }
-.sum-foot { position: relative; z-index: 3; padding: 8px 4px; background: linear-gradient(0deg, rgba(6,9,17,0.96), rgba(6,9,17,0.55) 75%, transparent); }
-.sum-name { font-family: var(--font-display); font-size: 12px; font-weight: 700; color: #fff; line-height: 1.1; }
-.c-badge { position: absolute; top: 5px; right: 5px; z-index: 4; padding: 2px 6px; border-radius: 999px; font-size: 8.5px; font-weight: 700; background: var(--gold); color: #161006; }
+.sum-card:hover { transform: translateY(-6px) scale(1.03); z-index: 6; }
+.sum-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+.sum-card.is-item img { object-fit: contain; padding: 20px 8px 54px; }
+.sum-el {
+  position: absolute; top: 7px; left: 7px; z-index: 5;
+  width: 22px; height: 22px; border-radius: 999px;
+  background: rgba(7,10,18,0.82); border: 1px solid rgba(255,255,255,0.16);
+  display: grid; place-items: center; font-size: 11px;
+}
+.sum-holo { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.sum-card.r-common .card-corner { border-color: rgba(148,163,184,0.45); }
+.sum-card.r-rare { border-color: var(--nile); box-shadow: inset 0 -46px 32px rgba(56,189,248,0.24), 0 8px 20px rgba(0,0,0,0.55); }
+.sum-card.r-rare .card-corner { border-color: var(--nile); }
+.sum-card.r-epic { border-color: var(--duat); box-shadow: inset 0 -50px 36px rgba(192,132,252,0.32), 0 0 18px rgba(192,132,252,0.28); }
+.sum-card.r-epic .card-corner { border-color: var(--duat); }
+.sum-card.r-legendary { border-color: var(--gold-bright); box-shadow: 0 0 26px rgba(236,194,108,0.45), inset 0 -55px 38px rgba(236,194,108,0.36); }
+.sum-card.r-legendary .card-corner { border-color: var(--gold-bright); }
+.sum-card.r-mythic { border-color: var(--mythic); box-shadow: 0 0 34px rgba(255,77,121,0.58), inset 0 -60px 42px rgba(255,77,121,0.42); }
+.sum-card.r-mythic .card-corner { border-color: #fda4af; width: 14px; height: 14px; }
+.sum-card.r-legendary .sum-holo, .sum-card.r-mythic .sum-holo {
+  background: linear-gradient(120deg, transparent 32%, rgba(255,255,255,0.22) 48%, rgba(250,232,184,0.36) 52%, transparent 68%);
+  transform: translateX(-120%); animation: foilSweep 3.4s ease-in-out infinite;
+}
+.sum-foot { position: relative; z-index: 4; padding: 14px 5px 8px; background: linear-gradient(0deg, rgba(6,9,17,0.98) 25%, rgba(6,9,17,0.72) 72%, transparent); }
+.sum-stars { font-size: 9px; letter-spacing: 1px; line-height: 1; margin-bottom: 2px; text-shadow: 0 0 8px currentColor; }
+.sum-rarity { font-size: 8px; font-weight: 700; letter-spacing: 0.14em; opacity: 0.95; }
+.sum-name { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #fff; line-height: 1.1; margin-top: 1px; }
+.c-badge { position: absolute; top: 7px; right: 7px; z-index: 6; padding: 2px 7px; border-radius: 999px; font-size: 8.5px; font-weight: 700; background: var(--gold); color: #161006; box-shadow: 0 2px 8px rgba(0,0,0,0.5); }
 .c-badge.up { background: var(--nile); color: #05070e; }
 
 .glass-modal { width: min(560px, 94vw); border-radius: 16px; border: 1px solid var(--border-gold); background: rgba(11,15,27,0.96); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
