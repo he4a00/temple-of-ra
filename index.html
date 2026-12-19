@@ -13,67 +13,89 @@
   <!-- LIVE AMBIENT GOLD-EMBER & STARLIGHT CANVAS -->
   <canvas id="ambientCanvas"></canvas>
 
-  <!-- 1. SANCTUARY HUB (FULL-BLEED ANIME SPLASH + DARK GLASS BLADES) -->
-  <section class="screen show" id="screen-hub">
+  <!-- 0. CINEMATIC WELCOME / TITLE SCREEN -->
+  <section class="screen show" id="screen-title">
+    <div class="title-bg" id="titleBg"></div>
+    <div class="title-vignette"></div>
+    <div class="title-center">
+      <div class="title-crest">
+        <svg viewBox="0 0 80 80" width="54" height="54"><polygon points="40,4 76,40 40,76 4,40" fill="none" stroke="#f5c25b" stroke-width="2"/><circle cx="40" cy="40" r="14" fill="url(#tg)"/><defs><radialGradient id="tg"><stop offset="0%" stop-color="#fff8dc"/><stop offset="100%" stop-color="#c98a1e"/></radialGradient></defs></svg>
+      </div>
+      <div class="title-kicker">CHRONICLES OF THE ETERNAL SUN</div>
+      <h1 class="title-logo">TEMPLE OF RA</h1>
+      <div class="title-divider"><span></span><i>◆</i><span></span></div>
+      <div class="title-prompt">— CLICK ANYWHERE TO ENTER THE SANCTUARY —</div>
+    </div>
+  </section>
+
+  <!-- 1. SANCTUARY HUB (AIRY FULL-BLEED SPLASH + FLOATING MEDALLION RAIL) -->
+  <section class="screen" id="screen-hub">
     <div class="hub-bg" id="hubBg"></div>
     <div class="hub-vignette"></div>
 
     <div class="hub-top">
       <div class="hub-brand">
-        <div class="hub-diamond"><span>☀</span></div>
+        <img src="./art/ico_gold.webp" class="brand-coin" alt="" />
         <div>
-          <h1 class="display-title">TEMPLE OF RA</h1>
-          <div class="brand-sub">CHRONICLES OF THE ETERNAL SUN</div>
+          <h1 class="display-title" style="font-size:20px;line-height:1">TEMPLE OF RA</h1>
+          <div class="brand-sub">SANCTUARY OF GIZA</div>
         </div>
       </div>
       <div class="cur-row">
-        <div class="cur-pill" title="Solar Gold"><span class="ico-gold">☀</span><span class="js-gold">720</span></div>
-        <div class="cur-pill" title="Royal Ankh Seals"><span class="ico-ankh">☥</span><span class="js-ankh">6</span></div>
-        <div class="cur-pill" title="Sun Dust"><span class="ico-dust">✦</span><span class="js-dust">200</span></div>
+        <div class="cur-pill" title="Solar Gold"><img src="./art/ico_gold.webp" class="cur-img" alt="" /><span class="js-gold">720</span></div>
+        <div class="cur-pill" title="Royal Ankh Seals"><img src="./art/ico_ankh.webp" class="cur-img" alt="" /><span class="js-ankh">6</span></div>
+        <div class="cur-pill" title="Sun Dust"><img src="./art/ico_dust.webp" class="cur-img" alt="" /><span class="js-dust">200</span></div>
         <button class="glass-btn" id="btnAudio">♪ ON</button>
       </div>
     </div>
 
-    <div class="hub-body">
-      <div class="hub-left">
-        <div class="hub-quote" id="hubHero" title="Click to hear your Guardian speak">
-          <div class="quote-tag" id="hubDeityName">RA, SUN KING — ETERNAL SOLAR PHARAOH</div>
-          <p id="hubDeityQuote">"When my wings unfurl, no shadow in Egypt can endure."</p>
-        </div>
-      </div>
-
-      <div class="hub-menu">
-        <div class="tribute-glass">
-          <div>
-            <div class="micro-label">SANCTUARY TRIBUTE</div>
-            <div id="tributeText" class="tribute-val">+0 ☀ • +0 ✦</div>
-          </div>
-          <button class="chamfer-btn gold" id="btnClaimTribute">CLAIM</button>
-        </div>
-
-        <button class="hub-blade primary" data-goto="map">
-          <div><strong>CAMPAIGN</strong><span>Chapters I–II • 3-Star Tactical Trials</span></div>
-          <span class="blade-arrow">⟶</span>
-        </button>
-        <button class="hub-blade" data-goto="summon">
-          <div><strong>CONVENE HALL</strong><span>4 Banners • Astral Warp & 50/50 Pity</span></div>
-          <span class="blade-arrow">⟶</span>
-        </button>
-        <button class="hub-blade" data-goto="roster">
-          <div><strong>RESONATORS & ARSENAL</strong><span>3D Foil Cards • Weapons • Scrolls</span></div>
-          <span class="blade-arrow">⟶</span>
-        </button>
-        <div class="hub-subrow">
-          <button class="hub-blade compact" data-goto="shop">
-            <div><strong>EXCHANGE</strong><span>❖ <span class="js-scarab">15</span> Dust</span></div>
-          </button>
-          <button class="hub-blade compact" data-goto="quests">
-            <div><strong>DECREES</strong><span>Milestones</span></div>
-            <span class="quest-dot" id="questDot"></span>
-          </button>
-        </div>
+    <!-- Bottom-Left Character Voice Quote -->
+    <div class="hub-quote-wrap">
+      <div class="hub-quote" id="hubHero" title="Click to hear your Guardian speak">
+        <div class="quote-tag" id="hubDeityName">RA, SUN KING — ETERNAL SOLAR PHARAOH</div>
+        <p id="hubDeityQuote">"When my wings unfurl, no shadow in Egypt can endure."</p>
       </div>
     </div>
+
+    <!-- Right-Edge Sleek Floating Icon Medallions (No Ugly Boxes!) -->
+    <nav class="hub-rail">
+      <button class="medallion-btn" data-goto="summon">
+        <span class="med-label">CONVENE</span>
+        <div class="med-diamond"><img src="./art/ico_ankh.webp" alt="" /></div>
+      </button>
+      <button class="medallion-btn" data-goto="roster">
+        <span class="med-label">RESONATORS</span>
+        <div class="med-diamond">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#f5c25b" stroke-width="1.8"><path d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8Z"/></svg>
+        </div>
+      </button>
+      <button class="medallion-btn" data-goto="shop">
+        <span class="med-label">EXCHANGE</span>
+        <div class="med-diamond"><img src="./art/ico_scarab.webp" alt="" /></div>
+      </button>
+      <button class="medallion-btn" data-goto="quests">
+        <span class="med-label">DECREES</span>
+        <div class="med-diamond">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#f5c25b" stroke-width="1.8"><path d="M6 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          <span class="quest-dot" id="questDot"></span>
+        </div>
+      </button>
+      <button class="medallion-btn" id="btnClaimTribute">
+        <span class="med-label" id="tributeLabel">TRIBUTE</span>
+        <div class="med-diamond"><img src="./art/ico_gold.webp" alt="" /></div>
+      </button>
+    </nav>
+
+    <!-- Bottom-Right Sculptural Campaign Launch Crest -->
+    <button class="campaign-launch" data-goto="map">
+      <div class="launch-emblem">
+        <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="#120d05" stroke-width="2.2"><path d="M6 26L26 6M19 6h7v7M6 6l20 20"/></svg>
+      </div>
+      <div>
+        <div class="launch-kicker">CHAPTERS I–II</div>
+        <div class="launch-title">CAMPAIGN</div>
+      </div>
+    </button>
   </section>
 
   <!-- 2. CAMPAIGN MAP -->
@@ -82,8 +104,8 @@
       <button class="glass-btn" data-goto="hub">← Sanctuary</button>
       <span class="page-title">CAMPAIGN OF THE ETERNAL SUN</span>
       <div class="cur-row">
-        <div class="cur-pill"><span class="ico-gold">☀</span><span class="js-gold">720</span></div>
-        <div class="cur-pill"><span class="ico-ankh">☥</span><span class="js-ankh">6</span></div>
+        <div class="cur-pill"><img src="./art/ico_gold.webp" class="cur-img" alt="" /><span class="js-gold">720</span></div>
+        <div class="cur-pill"><img src="./art/ico_ankh.webp" class="cur-img" alt="" /><span class="js-ankh">6</span></div>
       </div>
     </header>
     <div class="chamber-scroll">
@@ -105,7 +127,7 @@
           <div id="mapPrevEnemies" style="font-size:13px;color:var(--text);margin-top:4px"></div>
           <div id="mapPrevRewards" style="font-size:12px;color:#f5c25b;font-weight:700;margin-top:4px"></div>
         </div>
-        <button class="chamfer-btn gold big" id="btnStartBattle">⚔ ENTER BATTLE</button>
+        <button class="chamfer-btn gold big" id="btnStartBattle">ENTER BATTLE</button>
       </div>
     </div>
   </section>
@@ -138,21 +160,21 @@
     <div class="card-dock">
       <div class="hand-row" id="handRow"></div>
       <div class="dock-side">
-        <button class="chamfer-btn gold" id="btnExecuteTurn">⚔ EXECUTE</button>
-        <button class="chamfer-btn" id="btnAutoTurn">✦ AUTO TURN</button>
-        <div style="font-size:10px;color:var(--muted);text-align:center;line-height:1.3">Click ⇄ to move & merge ★1→★3</div>
+        <button class="chamfer-btn gold" id="btnExecuteTurn">EXECUTE</button>
+        <button class="chamfer-btn" id="btnAutoTurn">AUTO TURN</button>
+        <div style="font-size:10px;color:var(--muted);text-align:center;line-height:1.3">Click ⇄ to swap & merge ★1→★3</div>
       </div>
     </div>
   </section>
 
-  <!-- 4. FULL-BLEED ANIME SPLASH CONVENE / SUMMON HALL -->
+  <!-- 4. FULL-HD ANIME SPLASH CONVENE HALL (WITH WEAPON/SCROLL SWITCHER) -->
   <section class="screen" id="screen-summon">
     <header class="page-header floating">
       <button class="glass-btn" data-goto="hub">← Sanctuary</button>
       <div class="cur-row">
-        <div class="cur-pill"><span class="ico-gold">☀</span><span class="js-gold">720</span></div>
-        <div class="cur-pill"><span class="ico-ankh">☥</span><span class="js-ankh">6</span></div>
-        <div class="cur-pill"><span class="ico-scarab">❖</span><span class="js-scarab">15</span></div>
+        <div class="cur-pill"><img src="./art/ico_gold.webp" class="cur-img" alt="" /><span class="js-gold">720</span></div>
+        <div class="cur-pill"><img src="./art/ico_ankh.webp" class="cur-img" alt="" /><span class="js-ankh">6</span></div>
+        <div class="cur-pill"><img src="./art/ico_scarab.webp" class="cur-img" alt="" /><span class="js-scarab">15</span></div>
       </div>
     </header>
 
@@ -167,7 +189,12 @@
             <span class="kicker-badge" id="bnrKicker">FEATURED MYTHIC</span>
             <h2 class="banner-headline" id="bnrTitle">Solar Sanctum: Ra</h2>
             <p class="banner-copy" id="bnrDesc"></p>
-            <div class="banner-showcase-grid" id="bnrShowcase"></div>
+
+            <!-- Interactive Weapon / Scroll Switcher Panel (shown only on Weapons/Scrolls banners) -->
+            <div class="relic-switcher" id="relicSwitcher" style="display:none">
+              <div class="relic-tabs" id="relicTabs"></div>
+              <div class="relic-focus" id="relicFocus"></div>
+            </div>
           </div>
         </div>
 
@@ -182,10 +209,12 @@
           </div>
           <div style="display:flex;gap:12px">
             <button class="chamfer-btn big" id="btnPull1">
-              <span>CONVENE ×1</span><small id="cost1">1 ☥ ANKH</small>
+              <span>CONVENE ×1</span>
+              <small id="cost1" class="cost-inline"></small>
             </button>
             <button class="chamfer-btn gold big" id="btnPull10">
-              <span>CONVENE ×10</span><small id="cost10">1,600 ☀ GOLD</small>
+              <span>CONVENE ×10</span>
+              <small id="cost10" class="cost-inline"></small>
             </button>
           </div>
         </div>
@@ -199,7 +228,7 @@
       <button class="glass-btn" data-goto="hub">← Sanctuary</button>
       <span class="page-title">RESONATORS & SACRED ARSENAL</span>
       <div class="cur-row">
-        <div class="cur-pill"><span class="ico-dust">✦</span><span class="js-dust">200</span></div>
+        <div class="cur-pill"><img src="./art/ico_dust.webp" class="cur-img" alt="" /><span class="js-dust">200</span></div>
       </div>
     </header>
     <div class="roster-layout">
@@ -214,12 +243,12 @@
       <button class="glass-btn" data-goto="hub">← Sanctuary</button>
       <span class="page-title">TEMPLE EXCHANGE</span>
       <div class="cur-row">
-        <div class="cur-pill"><span class="ico-scarab">❖</span><span class="js-scarab">15</span></div>
-        <div class="cur-pill"><span class="ico-ankh">☥</span><span class="js-ankh">6</span></div>
+        <div class="cur-pill"><img src="./art/ico_scarab.webp" class="cur-img" alt="" /><span class="js-scarab">15</span></div>
+        <div class="cur-pill"><img src="./art/ico_ankh.webp" class="cur-img" alt="" /><span class="js-ankh">6</span></div>
       </div>
     </header>
     <div class="chamber-scroll">
-      <p style="font-size:13px;color:var(--muted)">Every summon yields Scarab Dust (❖). Exchange it directly for Royal Ankh Seals, Sun Dust, or guaranteed Deities & Signature Relics.</p>
+      <p style="font-size:13px;color:var(--muted)">Every convene yields Winged Scarab Dust. Exchange it directly for Royal Ankh Seals, Sun Dust, or guaranteed Deities & Signature Relics.</p>
       <div class="card-list-grid" id="shopGrid"></div>
     </div>
   </section>
@@ -237,34 +266,43 @@
   </section>
 </div>
 
-<!-- HSR/WUWA WARP & COMET CUTSCENE OVERLAY -->
+<!-- WARP / SUMMON CUTSCENE OVERLAY -->
 <div class="cutscene-overlay" id="cutsceneOverlay">
   <canvas id="cutsceneCanvas"></canvas>
   <button class="glass-btn cutscene-skip" id="btnSkipCutscene">SKIP ⏭</button>
   <div class="cutscene-hint" id="cutsceneHint">SUMMONING THROUGH THE SOLAR GATE...</div>
 </div>
 
-<!-- FULL-SCREEN 5★ / MYTHIC ANIME SPLASH SPOTLIGHT -->
+<!-- WUWA / HSR FULL-SCREEN ONE-BY-ONE REVEAL STAGE -->
 <div class="spotlight-overlay" id="spotlightOverlay">
   <div class="spotlight-bg" id="spotlightBg"></div>
+  <div class="spotlight-beam" id="spotlightBeam"></div>
   <div class="spotlight-veil"></div>
+  <button class="glass-btn cutscene-skip" id="btnSkipReveal">SKIP TO SUMMARY ⏭</button>
+  <div class="spotlight-counter" id="spotlightCounter">1 / 10</div>
+  <div class="spotlight-relic-center" id="spotlightRelicWrap" style="display:none">
+    <img id="spotlightRelicImg" src="" alt="" />
+  </div>
   <div class="spotlight-info">
-    <div class="spotlight-rarity" id="spotlightRarity">MYTHIC RESONATOR</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="spotlight-rarity" id="spotlightRarity">MYTHIC RESONATOR</div>
+      <span class="spot-badge" id="spotlightBadge" style="display:none">NEW</span>
+    </div>
     <h2 class="spotlight-name" id="spotlightName">RA, SUN KING</h2>
     <div class="spotlight-stars" id="spotlightStars">★★★★★</div>
-    <div style="font-size:12px;color:var(--muted);margin-top:16px;letter-spacing:0.14em">CLICK ANYWHERE TO CONTINUE</div>
+    <div class="spotlight-sub" id="spotlightSub"></div>
+    <div class="micro-label" style="margin-top:16px">CLICK ANYWHERE FOR NEXT</div>
   </div>
 </div>
 
-<!-- 10-PULL SUMMARY GRID OVERLAY -->
+<!-- FINAL 10-PULL SUMMARY STRIP OVERLAY -->
 <div class="overlay" id="revealOverlay">
   <div class="reveal-panel">
-    <h3 class="display-sub" style="letter-spacing:0.18em;color:#f5c25b">CONVERGENCE RESULTS</h3>
-    <div class="cartouche-grid" id="cartoucheGrid"></div>
+    <h3 class="display-sub" style="letter-spacing:0.18em;color:#f5c25b">CONVERGENCE SUMMARY</h3>
+    <div class="summary-strip" id="cartoucheGrid"></div>
     <div style="display:flex;gap:12px">
-      <button class="chamfer-btn gold" id="btnUnsealAll">REVEAL ALL</button>
-      <button class="chamfer-btn gold" id="btnPullAgain" style="display:none">CONVENE AGAIN</button>
-      <button class="chamfer-btn" id="btnCloseReveal" style="display:none">CONFIRM</button>
+      <button class="chamfer-btn gold" id="btnPullAgain">CONVENE AGAIN</button>
+      <button class="chamfer-btn" id="btnCloseReveal">CONFIRM</button>
     </div>
   </div>
 </div>
@@ -276,7 +314,7 @@
       <h3 class="display-sub" style="color:#f5c25b">Banner Rates & Summon Chronicle</h3>
       <button class="glass-btn" id="btnCloseDetails">Close</button>
     </div>
-    <div id="detailsRates" style="font-size:12px;color:var(--muted);padding:12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1)"></div>
+    <div id="detailsRates" style="font-size:12px;color:var(--muted);padding:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1)"></div>
     <div id="historyList" style="max-height:300px;overflow-y:auto"></div>
   </div>
 </div>

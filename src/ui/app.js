@@ -20,22 +20,18 @@ export function bootApp(ASSETS) {
     const im = new Image(); im.src = uri; IMG[k] = im;
   }
 
-  // Live Ambient Gold-Ember & Starlight Particle Layer
+  // Live Ambient Gold-Ember & Starlight Particle Canvas
   const ambCanvas = document.getElementById('ambientCanvas');
   const actx = ambCanvas.getContext('2d');
   let aW = window.innerWidth, aH = window.innerHeight;
-  function resizeAmb() {
-    aW = window.innerWidth; aH = window.innerHeight;
-    ambCanvas.width = aW; ambCanvas.height = aH;
-  }
+  function resizeAmb() { aW = window.innerWidth; aH = window.innerHeight; ambCanvas.width = aW; ambCanvas.height = aH; }
   window.addEventListener('resize', resizeAmb);
   resizeAmb();
-  const embers = Array.from({ length: 42 }, () => ({
+  const embers = Array.from({ length: 44 }, () => ({
     x: Math.random() * aW, y: Math.random() * aH,
     r: 1 + Math.random() * 2.2, vy: -10 - Math.random() * 22, vx: (Math.random() - 0.5) * 14,
-    a: 0.2 + Math.random() * 0.55, col: Math.random() < 0.7 ? '#f5c25b' : '#38bdf8'
+    a: 0.22 + Math.random() * 0.55, col: Math.random() < 0.72 ? '#f5c25b' : '#38bdf8'
   }));
-
   function renderAmbient(dt) {
     actx.clearRect(0, 0, aW, aH);
     if (currentScreen === 'battle') return;
@@ -44,27 +40,28 @@ export function bootApp(ASSETS) {
       if (e.y < -10) { e.y = aH + 10; e.x = Math.random() * aW; }
       if (e.x < -10) e.x = aW + 10;
       if (e.x > aW + 10) e.x = -10;
-      actx.globalAlpha = e.a;
-      actx.fillStyle = e.col;
+      actx.globalAlpha = e.a; actx.fillStyle = e.col;
       actx.beginPath(); actx.arc(e.x, e.y, e.r, 0, Math.PI * 2); actx.fill();
     });
     actx.globalAlpha = 1;
   }
 
-  let currentScreen = 'hub';
+  let currentScreen = 'title';
   let rosterSubTab = 'overview';
-  let pendingPulls = [], lastPullN = 1;
+  let selectedWeaponPreview = WEAPONS[3].id; // Solar Winged Scepter first
+  let selectedScrollPreview = SCROLLS[3].id; // Sun Eclipse first
+  let pendingPulls = [], revealIdx = 0, lastPullN = 1;
   let quoteIdx = 0;
 
   // Global subtle UI hover/click micro-SFX
   document.addEventListener('pointerover', (e) => {
-    if (e.target.closest('button, .tarot-card, .deity-row, .stage-card')) sfx.uiHover();
+    if (e.target.closest('button, .tarot-card, .deity-row, .stage-card, .relic-tab')) sfx.uiHover();
   });
   document.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) { sfx.unlock(); sfx.uiClick(); }
   });
 
-  // Cinematic HSR/WuWa Warp Cutscene
+  // Cinematic Warp Cutscene
   const cutscene = new SummonWarpCutscene(
     document.getElementById('cutsceneOverlay'),
     document.getElementById('cutsceneCanvas'),
@@ -99,11 +96,14 @@ export function bootApp(ASSETS) {
     return ASSETS['card_' + id] || ASSETS.splash_ra;
   }
 
+  function rarityColor(r) {
+    return r === 'mythic' ? '#ff4d79' : r === 'legendary' ? '#f5c25b' : r === 'epic' ? '#c084fc' : '#38bdf8';
+  }
+
   function showBattleToast(msg) {
     const el = document.getElementById('battleToast');
     el.textContent = msg; el.classList.add('show');
-    clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('show'), 1800);
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1800);
   }
 
   function showCutin(deity) {
@@ -140,14 +140,23 @@ export function bootApp(ASSETS) {
   }
 
   /* =========================================================
-     1. SANCTUARY HUB (FULL-BLEED ANIME SPLASH)
+     0. WELCOME TITLE SCREEN
+  ========================================================= */
+  document.getElementById('titleBg').style.backgroundImage = `url(${ASSETS.splash_ra})`;
+  document.getElementById('screen-title').addEventListener('click', () => {
+    sfx.unlock();
+    sfx.reveal('legendary');
+    openScreen('hub');
+  });
+
+  /* =========================================================
+     1. SANCTUARY HUB (FLOATING MEDALLIONS)
   ========================================================= */
   function renderHub() {
     const fav = DEITY_MAP[state.favoriteDeity] || DEITIES[0];
-    // Show stunning full-bleed anime splash art in Sanctuary Hub!
-    const bgUrl = state.deities.ra && state.favoriteDeity === 'ra'
-      ? ASSETS.splash_ra
-      : (state.favoriteDeity === 'anubis' ? ASSETS.splash_anubis : (state.favoriteDeity === 'medjay' ? ASSETS.splash_ra : splashForDeity(fav.id)));
+    const bgUrl = state.favoriteDeity === 'anubis'
+      ? ASSETS.splash_anubis
+      : (state.favoriteDeity === 'ra' || state.favoriteDeity === 'medjay' ? ASSETS.splash_ra : splashForDeity(fav.id));
     document.getElementById('hubBg').style.backgroundImage = `url(${bgUrl})`;
     document.getElementById('hubDeityName').textContent = `${fav.name} — ${fav.title}`;
     document.getElementById('hubDeityQuote').textContent = `"${fav.quotes[quoteIdx % fav.quotes.length]}"`;
@@ -156,8 +165,7 @@ export function bootApp(ASSETS) {
 
   function updateTributeUI() {
     const p = getTributePending();
-    document.getElementById('tributeText').textContent = `+${p.gold} ☀ Gold  •  +${p.dust} ✦ Dust (${p.minutes}m ${p.seconds}s)`;
-    document.getElementById('btnClaimTribute').disabled = (p.gold <= 0 && p.dust <= 0);
+    document.getElementById('tributeLabel').textContent = p.gold > 0 ? `TRIBUTE (+${p.gold})` : 'TRIBUTE';
   }
 
   document.getElementById('hubHero').addEventListener('click', () => { quoteIdx++; renderHub(); });
@@ -185,7 +193,7 @@ export function bootApp(ASSETS) {
               <span style="color:#f5c25b;font-size:12px">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>
             </div>
             <div style="font-size:11.5px;font-weight:700">${s.title}</div>
-            <div style="font-size:10px;color:var(--muted)">+${s.gold} ☀ • +${s.dust} ✦</div>
+            <div style="font-size:10px;color:var(--muted)">+${s.gold} Gold • +${s.dust} Dust</div>
           </button>
         `;
       }).join('');
@@ -198,8 +206,8 @@ export function bootApp(ASSETS) {
 
     const st = STAGE_MAP[state.selectedStage] || STAGES[0];
     document.getElementById('mapPrevTitle').textContent = `Stage ${st.id} — ${st.title}`;
-    document.getElementById('mapPrevEnemies').textContent = st.enemies.map(e => `${e.name} (${ELEMENTS[e.el].icon} ${ELEMENTS[e.el].label})`).join('  •  ');
-    document.getElementById('mapPrevRewards').textContent = `Rewards: +${st.gold} ☀ Gold, +${st.dust} ✦ Dust` + (!state.stageStars[st.id] ? `, +${st.ankh} ☥ First Clear` : '');
+    document.getElementById('mapPrevEnemies').textContent = st.enemies.map(e => `${e.name} (${ELEMENTS[e.el].label})`).join('  •  ');
+    document.getElementById('mapPrevRewards').innerHTML = `Rewards: <img src="${ASSETS.ico_gold}" class="cur-img sm"/> +${st.gold} &nbsp; <img src="${ASSETS.ico_dust}" class="cur-img sm"/> +${st.dust}` + (!state.stageStars[st.id] ? ` &nbsp; <img src="${ASSETS.ico_ankh}" class="cur-img sm"/> +${st.ankh} First Clear` : '');
   }
 
   document.getElementById('btnStartBattle').addEventListener('click', () => {
@@ -267,7 +275,7 @@ export function bootApp(ASSETS) {
     document.getElementById('repTitle').textContent = sum.won ? `VICTORY — STAGE ${sum.stage.id}` : `DEFEAT — STAGE ${sum.stage.id}`;
     document.getElementById('repStars').textContent = sum.won ? ('★'.repeat(sum.stars) + '☆'.repeat(3 - sum.stars)) : 'TRY MERGING ★2/★3 CARDS OR LEVELING UP';
     document.getElementById('repSub').textContent = sum.won
-      ? `Cleared in ${sum.rounds} Rounds • ${sum.anyDied ? 'Ally Fallen' : 'No Deaths'} • +${sum.rewards.gold} ☀, +${sum.rewards.dust} ✦${sum.rewards.ankh ? `, +${sum.rewards.ankh} ☥` : ''}`
+      ? `Cleared in ${sum.rounds} Rounds • ${sum.anyDied ? 'Ally Fallen' : 'No Deaths'} • +${sum.rewards.gold} Gold, +${sum.rewards.dust} Dust${sum.rewards.ankh ? `, +${sum.rewards.ankh} Ankh` : ''}`
       : 'Strengthen your Resonators in the Arsenal or convene Sacred Relics!';
 
     const maxStat = Math.max(1, ...sum.allies.map(a => Math.max(a.report.dmg, a.report.heal, a.report.taken)));
@@ -301,14 +309,14 @@ export function bootApp(ASSETS) {
   }
 
   /* =========================================================
-     4. FULL-BLEED ANIME SPLASH CONVENE HALL + WARP + 5★ SPOTLIGHT
+     4. FULL-HD CONVENE HALL (WITH WEAPON / SCROLL SWITCHER!)
   ========================================================= */
   function renderSummonHall() {
     const rail = document.getElementById('bannerRail');
     rail.innerHTML = BANNERS.map(b => `
       <button class="banner-pill ${state.selectedBanner === b.id ? 'active' : ''}" data-bnr="${b.id}">
         <strong>${b.name}</strong>
-        <span>${b.tag} • ${b.usesAnkh ? '☥ / ☀' : '☀ Gold'}</span>
+        <span>${b.tag}</span>
       </button>
     `).join('');
     rail.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
@@ -316,9 +324,13 @@ export function bootApp(ASSETS) {
     }));
 
     const b = getBanner(state.selectedBanner), pt = state.pity[b.id];
-    const splashEl = document.getElementById('summonSplashBg');
-    splashEl.style.backgroundImage = `url(${b.id === 'featured' ? ASSETS.splash_ra : ASSETS.splash_anubis})`;
-
+    const splashMap = {
+      featured: ASSETS.splash_ra,
+      permanent: ASSETS.splash_anubis,
+      weapons: ASSETS.splash_weapons,
+      scrolls: ASSETS.splash_scrolls,
+    };
+    document.getElementById('summonSplashBg').style.backgroundImage = `url(${splashMap[b.id]})`;
     document.getElementById('bnrKicker').textContent = b.sub;
     document.getElementById('bnrTitle').textContent = b.name;
     document.getElementById('bnrDesc').textContent = b.desc;
@@ -328,32 +340,135 @@ export function bootApp(ASSETS) {
     document.getElementById('bnrGuarSep').style.display = b.id === 'featured' ? 'inline' : 'none';
     document.getElementById('bnrGuarVal').textContent = pt.guaranteed ? 'GUARANTEED RA' : '50/50';
 
-    const sc = document.getElementById('bnrShowcase');
-    if (b.id === 'featured' || b.id === 'permanent') {
-      sc.innerHTML = '';
-    } else if (b.id === 'weapons') {
-      sc.innerHTML = WEAPONS.map(w => `<div class="showcase-tile"><img src="${ASSETS[w.art]}" alt="" /><span>${w.name}</span></div>`).join('');
+    // Interactive Weapon / Scroll Switcher (Zero Characters!)
+    const sw = document.getElementById('relicSwitcher');
+    if (b.id === 'weapons' || b.id === 'scrolls') {
+      sw.style.display = 'flex';
+      const list = b.id === 'weapons' ? [...WEAPONS].reverse() : [...SCROLLS].reverse();
+      const curId = b.id === 'weapons' ? selectedWeaponPreview : selectedScrollPreview;
+      const cur = list.find(x => x.id === curId) || list[0];
+
+      const tabsEl = document.getElementById('relicTabs');
+      tabsEl.innerHTML = list.map(it => `
+        <button class="relic-tab ${it.id === cur.id ? 'active' : ''}" data-rid="${it.id}" title="${it.name}">
+          <img src="${ASSETS[it.art]}" alt="" />
+        </button>
+      `).join('');
+      tabsEl.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+        if (b.id === 'weapons') selectedWeaponPreview = btn.dataset.rid;
+        else selectedScrollPreview = btn.dataset.rid;
+        renderSummonHall();
+      }));
+
+      const col = rarityColor(cur.rarity);
+      document.getElementById('relicFocus').innerHTML = `
+        <img src="${ASSETS[cur.art]}" alt="" />
+        <div>
+          <div style="font-size:10px;font-weight:900;letter-spacing:0.14em;color:${col}">${RARITY[cur.rarity].label}${cur.sigFor ? ` • SIGNATURE: ${DEITY_MAP[cur.sigFor].name}` : ''}</div>
+          <div class="display-sub" style="font-size:16px;margin-top:2px">${cur.name}</div>
+          <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;line-height:1.4">${cur.desc}${cur.sigDesc ? ` <span style="color:#f5c25b">${cur.sigDesc}</span>` : ''}</div>
+        </div>
+      `;
     } else {
-      sc.innerHTML = SCROLLS.map(s => `<div class="showcase-tile"><img src="${ASSETS[s.art]}" alt="" /><span>${s.name}</span></div>`).join('');
+      sw.style.display = 'none';
     }
 
-    document.getElementById('cost1').textContent = (b.usesAnkh && state.ankh >= 1) ? '1 ☥ ANKH' : `${b.costGold} ☀ GOLD`;
-    document.getElementById('cost10').textContent = (b.usesAnkh && state.ankh >= 10) ? '10 ☥ ANKH' : `${(b.costGold * 10).toLocaleString()} ☀ GOLD`;
+    document.getElementById('cost1').innerHTML = (b.usesAnkh && state.ankh >= 1)
+      ? `<img src="${ASSETS.ico_ankh}" class="cur-img sm"/> 1 ANKH`
+      : `<img src="${ASSETS.ico_gold}" class="cur-img sm"/> ${b.costGold} GOLD`;
+    document.getElementById('cost10').innerHTML = (b.usesAnkh && state.ankh >= 10)
+      ? `<img src="${ASSETS.ico_ankh}" class="cur-img sm"/> 10 ANKH`
+      : `<img src="${ASSETS.ico_gold}" class="cur-img sm"/> ${(b.costGold * 10).toLocaleString()} GOLD`;
     document.getElementById('btnPull1').disabled = !canPull(b, 1);
     document.getElementById('btnPull10').disabled = !canPull(b, 10);
   }
 
-  function showSpotlightThenReveal(pulls) {
-    const topDeity = pulls.find(p => p.kind === 'deity' && (p.rarity === 'mythic' || p.rarity === 'legendary'));
-    if (!topDeity) { openRevealModal(); return; }
+  /* =========================================================
+     5. WUWA / HSR ONE-BY-ONE FULL-SCREEN REVEAL FLOW
+  ========================================================= */
+  function startOneByOneReveal() {
+    revealIdx = 0;
+    showRevealStep();
+  }
+
+  function showRevealStep() {
+    if (revealIdx >= pendingPulls.length) {
+      document.getElementById('spotlightOverlay').classList.remove('show');
+      if (pendingPulls.length > 1) openSummaryStrip();
+      return;
+    }
+    const p = pendingPulls[revealIdx];
+    const col = rarityColor(p.rarity);
     const ov = document.getElementById('spotlightOverlay');
-    document.getElementById('spotlightBg').style.backgroundImage = `url(${splashForDeity(topDeity.item.id)})`;
-    document.getElementById('spotlightRarity').textContent = `${RARITY[topDeity.rarity].label} RESONATOR • ${ELEMENTS[topDeity.item.element].label.toUpperCase()}`;
-    document.getElementById('spotlightName').textContent = topDeity.item.name;
-    document.getElementById('spotlightStars').textContent = topDeity.rarity === 'mythic' ? '★★★★★' : '★★★★☆';
-    sfx.reveal(topDeity.rarity);
+    const bgEl = document.getElementById('spotlightBg');
+    const relicWrap = document.getElementById('spotlightRelicWrap');
+
+    // Reset zoom animation cleanly
+    bgEl.classList.remove('anim');
+    void bgEl.offsetWidth;
+    bgEl.classList.add('anim');
+
+    if (p.kind === 'deity') {
+      bgEl.style.backgroundImage = `url(${splashForDeity(p.item.id)})`;
+      relicWrap.style.display = 'none';
+      document.getElementById('spotlightRarity').textContent = `${RARITY[p.rarity].label} RESONATOR • ${ELEMENTS[p.item.element].label.toUpperCase()}`;
+      document.getElementById('spotlightSub').textContent = `"${p.item.quotes[0]}"`;
+    } else {
+      bgEl.style.backgroundImage = `url(${p.kind === 'weapon' ? ASSETS.splash_weapons : ASSETS.splash_scrolls})`;
+      relicWrap.style.display = 'grid';
+      document.getElementById('spotlightRelicImg').src = ASSETS[p.item.art];
+      document.getElementById('spotlightRarity').textContent = `${RARITY[p.rarity].label} ${p.kind === 'weapon' ? 'SACRED WEAPON' : 'DIVINE SCROLL'}`;
+      document.getElementById('spotlightSub').textContent = p.item.desc;
+    }
+
+    document.getElementById('spotlightBeam').style.background = `linear-gradient(180deg, transparent, ${col}, transparent)`;
+    document.getElementById('spotlightRarity').style.color = col;
+    document.getElementById('spotlightName').textContent = p.item.name;
+    const starCount = p.rarity === 'mythic' ? 5 : p.rarity === 'legendary' ? 5 : p.rarity === 'epic' ? 4 : 3;
+    document.getElementById('spotlightStars').textContent = '★'.repeat(starCount);
+    document.getElementById('spotlightCounter').textContent = `${revealIdx + 1} / ${pendingPulls.length}`;
+
+    const badge = document.getElementById('spotlightBadge');
+    if (p.isNew) { badge.style.display = 'inline-block'; badge.textContent = 'NEW'; }
+    else if (p.up) { badge.style.display = 'inline-block'; badge.textContent = p.kind === 'deity' ? '★ ASCENDED' : (p.kind === 'weapon' ? 'REFINE +' : 'LV UP'); }
+    else { badge.style.display = 'none'; }
+
+    sfx.reveal(p.rarity);
     ov.classList.add('show');
-    ov.onclick = () => { ov.classList.remove('show'); openRevealModal(); };
+  }
+
+  document.getElementById('spotlightOverlay').addEventListener('click', (e) => {
+    if (e.target.closest('#btnSkipReveal')) return;
+    revealIdx++;
+    showRevealStep();
+  });
+  document.getElementById('btnSkipReveal').addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('spotlightOverlay').classList.remove('show');
+    openSummaryStrip();
+  });
+
+  function openSummaryStrip() {
+    const grid = document.getElementById('cartoucheGrid');
+    grid.className = 'summary-strip' + (pendingPulls.length === 1 ? ' single' : '');
+    grid.innerHTML = pendingPulls.map(p => {
+      const imgSrc = p.kind === 'deity' ? ASSETS['card_' + p.item.id] : ASSETS[p.item.art];
+      const tag = p.isNew ? '<span class="c-badge">NEW</span>' : (p.up ? `<span class="c-badge up">${p.kind === 'deity' ? '★ UP' : '+1'}</span>` : '');
+      return `
+        <div class="sum-card r-${p.rarity} ${p.kind !== 'deity' ? 'is-item' : ''}">
+          ${tag}
+          <img src="${imgSrc}" alt="" />
+          <div class="sum-foot">
+            <div style="font-size:8px;font-weight:900;color:${rarityColor(p.rarity)};letter-spacing:0.1em">${RARITY[p.rarity].label}</div>
+            <div class="sum-name">${p.item.name}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    const ag = document.getElementById('btnPullAgain');
+    ag.style.display = canPull(getBanner(state.selectedBanner), lastPullN) ? 'inline-flex' : 'none';
+    ag.textContent = `CONVENE ×${lastPullN}`;
+    document.getElementById('revealOverlay').classList.add('show');
   }
 
   function triggerSummon(n) {
@@ -363,53 +478,11 @@ export function bootApp(ASSETS) {
     lastPullN = n;
     pendingPulls = res.pulls;
     updateCurrencies(); renderSummonHall();
-
-    cutscene.play(res.highest, () => showSpotlightThenReveal(res.pulls));
-  }
-
-  function openRevealModal() {
-    const grid = document.getElementById('cartoucheGrid');
-    grid.className = 'cartouche-grid' + (pendingPulls.length === 1 ? ' single' : '');
-    grid.innerHTML = '';
-    document.getElementById('btnUnsealAll').style.display = 'inline-flex';
-    document.getElementById('btnPullAgain').style.display = 'none';
-    document.getElementById('btnCloseReveal').style.display = 'none';
-
-    pendingPulls.forEach((p, idx) => {
-      const el = document.createElement('div');
-      el.className = 'cartouche';
-      el.innerHTML = `<div style="font-size:30px;color:var(--gold)">☥</div><div class="micro-label">TAP TO REVEAL</div>`;
-      el.addEventListener('click', () => revealCard(idx, el));
-      grid.appendChild(el);
-    });
-    document.getElementById('revealOverlay').classList.add('show');
-  }
-
-  function revealCard(idx, el) {
-    const p = pendingPulls[idx];
-    if (!p || p.revealed) return;
-    p.revealed = true;
-    const col = p.rarity === 'mythic' ? '#ff4d79' : p.rarity === 'legendary' ? '#f5c25b' : p.rarity === 'epic' ? '#c084fc' : '#38bdf8';
-    el.className = `cartouche revealed r-${p.rarity} ${p.kind !== 'deity' ? 'item-pull' : ''}`;
-    const tag = p.isNew ? '<span class="c-badge">NEW</span>' : (p.up ? `<span class="c-badge up">${p.kind === 'deity' ? '★ UP' : p.kind === 'weapon' ? 'REFINE +' : 'LV UP'}</span>` : '');
-    const imgSrc = p.kind === 'deity' ? ASSETS['card_' + p.item.id] : ASSETS[p.item.art];
-    el.innerHTML = `${tag}<img src="${imgSrc}" alt="" /><div style="font-size:9px;font-weight:900;color:${col};letter-spacing:0.12em">${RARITY[p.rarity].label}</div><div class="display-sub" style="font-size:12px">${p.item.name}</div>`;
-    sfx.reveal(p.rarity);
-    if (pendingPulls.every(x => x.revealed)) {
-      document.getElementById('btnUnsealAll').style.display = 'none';
-      document.getElementById('btnCloseReveal').style.display = 'inline-flex';
-      const ag = document.getElementById('btnPullAgain');
-      ag.style.display = canPull(getBanner(state.selectedBanner), lastPullN) ? 'inline-flex' : 'none';
-      ag.textContent = `CONVENE ×${lastPullN}`;
-    }
+    cutscene.play(res.highest, () => startOneByOneReveal());
   }
 
   document.getElementById('btnPull1').addEventListener('click', () => triggerSummon(1));
   document.getElementById('btnPull10').addEventListener('click', () => triggerSummon(10));
-  document.getElementById('btnUnsealAll').addEventListener('click', () => {
-    const els = document.querySelectorAll('#cartoucheGrid .cartouche');
-    pendingPulls.forEach((p, i) => { if (!p.revealed) setTimeout(() => revealCard(i, els[i]), i * 65); });
-  });
   document.getElementById('btnCloseReveal').addEventListener('click', () => document.getElementById('revealOverlay').classList.remove('show'));
   document.getElementById('btnPullAgain').addEventListener('click', () => { document.getElementById('revealOverlay').classList.remove('show'); triggerSummon(lastPullN); });
 
@@ -418,14 +491,14 @@ export function bootApp(ASSETS) {
     document.getElementById('detailsRates').textContent = `${b.name} Rates — ${b.rates} (Soft pity starts at 30, guaranteed Top-Tier at 40).`;
     const body = document.getElementById('historyList');
     body.innerHTML = state.pullHistory.length
-      ? state.pullHistory.map(h => `<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid var(--border);font-size:12px"><span style="font-weight:700;color:${h.rarity==='mythic'?'#ff4d79':h.rarity==='legendary'?'#f5c25b':h.rarity==='epic'?'#c084fc':'#38bdf8'}">[${RARITY[h.rarity].label}] ${h.name}</span><span style="color:var(--muted)">${h.banner} • ${h.time}</span></div>`).join('')
+      ? state.pullHistory.map(h => `<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid var(--border);font-size:12px"><span style="font-weight:700;color:${rarityColor(h.rarity)}">[${RARITY[h.rarity].label}] ${h.name}</span><span style="color:var(--muted)">${h.banner} • ${h.time}</span></div>`).join('')
       : '<p style="font-size:12px;color:var(--muted);padding:8px">No summons recorded yet.</p>';
     document.getElementById('detailsOverlay').classList.add('show');
   });
   document.getElementById('btnCloseDetails').addEventListener('click', () => document.getElementById('detailsOverlay').classList.remove('show'));
 
   /* =========================================================
-     5. RESONATORS & ARSENAL (3 INNER TABS)
+     6. RESONATORS & ARSENAL (3 INNER TABS)
   ========================================================= */
   function renderRoster() {
     const list = document.getElementById('rosterList');
@@ -446,7 +519,6 @@ export function bootApp(ASSETS) {
 
     const d = DEITY_MAP[state.selectedDeity], o = state.deities[d.id], el = ELEMENTS[d.element];
     const det = document.getElementById('deityDetail');
-
     const tabsHtml = `
       <div class="subtab-bar">
         <button class="subtab-btn ${rosterSubTab === 'overview' ? 'active' : ''}" data-rtab="overview">Overview & Leveling</button>
@@ -488,7 +560,7 @@ export function bootApp(ASSETS) {
               <p style="font-size:12.5px;color:var(--muted);margin-top:4px">${d.passive.desc}</p>
             </div>
             ${o ? `<div style="display:flex;gap:10px">
-              <button class="chamfer-btn gold" id="btnLvl1" ${state.dust < dustCost ? 'disabled' : ''}>LEVEL UP (${dustCost} ✦)</button>
+              <button class="chamfer-btn gold" id="btnLvl1" ${state.dust < dustCost ? 'disabled' : ''}><span>LEVEL UP</span><small class="cost-inline"><img src="${ASSETS.ico_dust}" class="cur-img sm"/> ${dustCost}</small></button>
               <button class="chamfer-btn" id="btnLvl5" ${state.dust < dustCost * 5 ? 'disabled' : ''}>+5 LEVELS</button>
             </div>` : ''}
           </div>
@@ -579,7 +651,7 @@ export function bootApp(ASSETS) {
   }
 
   /* =========================================================
-     6. EXCHANGE SHOP & QUESTS
+     7. EXCHANGE SHOP & QUESTS
   ========================================================= */
   function renderShop() {
     const grid = document.getElementById('shopGrid');
@@ -589,7 +661,9 @@ export function bootApp(ASSETS) {
           <h4 class="display-sub" style="font-size:14px">${it.name}</h4>
           <p style="font-size:11.5px;color:var(--muted);margin-top:4px">${it.desc}</p>
         </div>
-        <button class="chamfer-btn gold" data-sid="${it.id}" ${state.scarabDust < it.cost ? 'disabled' : ''}>${it.cost} ❖</button>
+        <button class="chamfer-btn gold" data-sid="${it.id}" ${state.scarabDust < it.cost ? 'disabled' : ''}>
+          <span class="cost-inline"><img src="${ASSETS.ico_scarab}" class="cur-img sm"/> ${it.cost}</span>
+        </button>
       </div>
     `).join('');
     grid.querySelectorAll('button[data-sid]').forEach(b => b.onclick = () => {
@@ -613,7 +687,11 @@ export function bootApp(ASSETS) {
           <div>
             <h4 class="display-sub" style="font-size:14px">${q.title}</h4>
             <p style="font-size:11.5px;color:var(--muted);margin-top:3px">${q.desc}</p>
-            <div style="font-size:11px;font-weight:700;color:var(--gold);margin-top:6px">+${q.gold} ☀ • +${q.ankh} ☥ • +${q.dust} ✦</div>
+            <div style="font-size:11px;font-weight:700;color:var(--gold);margin-top:6px;display:flex;align-items:center;gap:10px">
+              <span class="cost-inline"><img src="${ASSETS.ico_gold}" class="cur-img sm"/> +${q.gold}</span>
+              <span class="cost-inline"><img src="${ASSETS.ico_ankh}" class="cur-img sm"/> +${q.ankh}</span>
+              <span class="cost-inline"><img src="${ASSETS.ico_dust}" class="cur-img sm"/> +${q.dust}</span>
+            </div>
           </div>
           <button class="chamfer-btn ${done && !claimed ? 'gold' : ''}" data-qid="${q.id}" ${!done || claimed ? 'disabled' : ''}>${claimed ? 'CLAIMED' : (done ? 'CLAIM' : 'ACTIVE')}</button>
         </div>
@@ -631,9 +709,9 @@ export function bootApp(ASSETS) {
   document.getElementById('btnAudio').addEventListener('click', (e) => {
     sfx.unlock(); sfx.on = !sfx.on; e.currentTarget.textContent = sfx.on ? '♪ ON' : '♪ OFF';
   });
-  document.getElementById('btnResetSave').addEventListener('click', () => { resetState(); openScreen('hub'); });
+  document.getElementById('btnResetSave').addEventListener('click', () => { resetState(); openScreen('title'); });
 
-  openScreen('hub');
+  updateCurrencies();
 
   let last = performance.now(), tribT = 0;
   function frame(now) {
