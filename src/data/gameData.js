@@ -11,7 +11,7 @@ export const ELEMENTS = {
   sun:   { label: 'Sun',   icon: '☀', color: '#c48417', beats: 'duat' },
   duat:  { label: 'Duat',  icon: '☥', color: '#6b3d7a', beats: 'nile' },
   nile:  { label: 'Nile',  icon: '≈', color: '#1d7f7c', beats: 'flame' },
-  flame: { label: 'Flame', icon: '🜂', color: '#b53426', beats: 'sun' },
+  flame: { label: 'Flame', icon: '✦', color: '#e06653', beats: 'sun' },
 };
 
 export const STAR_REQ = [0, 1, 2, 3, 5];
@@ -273,15 +273,38 @@ export const STAGES = [
     { type: 'scarab', name: 'Armored Scarab', el: 'nile', hp: 440, atk: 70 },
     { type: 'jackal', name: 'Cursed Jackal', el: 'flame', hp: 380, atk: 84 },
   ]},
-  { id: '1-4', ch: 1, title: 'Hall of Pillars', gold: 330, dust: 140, ankh: 1, enemies: [
-    { type: 'scarab', name: 'Gilded Scarab', el: 'sun', hp: 520, atk: 85 },
-    { type: 'jackal', name: 'Shadow Hound', el: 'duat', hp: 480, atk: 98 },
-    { type: 'scarab', name: 'Gilded Scarab', el: 'sun', hp: 520, atk: 85 },
-  ]},
-  { id: '1-5', ch: 1, title: 'Sandstone Colossus', gold: 520, dust: 240, ankh: 3, isBoss: true, enemies: [
-    { type: 'colossus', name: 'Sandstone Colossus', el: 'duat', hp: 1480, atk: 122, isBoss: true },
-    { type: 'scarab', name: 'Temple Scarab', el: 'flame', hp: 460, atk: 78 },
-  ]},
+  { id: '1-4', ch: 1, title: 'Hall of Pillars', gold: 330, dust: 140, ankh: 1,
+    waves: [
+      [
+        { type: 'scarab', name: 'Gilded Scarab', el: 'sun', hp: 380, atk: 76 },
+        { type: 'jackal', name: 'Shadow Hound', el: 'duat', hp: 350, atk: 88 },
+      ],
+      [
+        { type: 'scarab', name: 'Gilded Scarab', el: 'sun', hp: 480, atk: 85 },
+        { type: 'jackal', name: 'Shadow Hound', el: 'duat', hp: 460, atk: 98 },
+        { type: 'scarab', name: 'Gilded Scarab', el: 'sun', hp: 480, atk: 85 },
+      ],
+    ],
+    enemies: [
+      { type: 'scarab', name: 'Gilded Scarab', el: 'sun', hp: 520, atk: 85 },
+      { type: 'jackal', name: 'Shadow Hound', el: 'duat', hp: 480, atk: 98 },
+      { type: 'scarab', name: 'Gilded Scarab', el: 'sun', hp: 520, atk: 85 },
+    ]},
+  { id: '1-5', ch: 1, title: 'Sandstone Colossus', gold: 520, dust: 240, ankh: 3, isBoss: true,
+    waves: [
+      [
+        { type: 'scarab', name: 'Temple Scarab', el: 'flame', hp: 400, atk: 76 },
+        { type: 'jackal', name: 'Gate Hound', el: 'duat', hp: 380, atk: 88 },
+      ],
+      [
+        { type: 'colossus', name: 'Sandstone Colossus', el: 'duat', hp: 1480, atk: 122, isBoss: true },
+        { type: 'scarab', name: 'Temple Scarab', el: 'flame', hp: 460, atk: 78 },
+      ],
+    ],
+    enemies: [
+      { type: 'colossus', name: 'Sandstone Colossus', el: 'duat', hp: 1480, atk: 122, isBoss: true },
+      { type: 'scarab', name: 'Temple Scarab', el: 'flame', hp: 460, atk: 78 },
+    ]},
   { id: '2-1', ch: 2, title: 'Dusk Over Giza', gold: 450, dust: 200, ankh: 1, enemies: [
     { type: 'jackal', name: 'Dusk Jackal', el: 'duat', hp: 620, atk: 118 },
     { type: 'scarab', name: 'Obsidian Scarab', el: 'nile', hp: 720, atk: 102 },
@@ -296,14 +319,36 @@ export const STAGES = [
     { type: 'colossus', name: 'Tomb Warden', el: 'nile', hp: 1320, atk: 135 },
     { type: 'scarab', name: 'Cursed Scarab', el: 'flame', hp: 820, atk: 125 },
   ]},
-  { id: '2-4', ch: 2, title: 'Sanctum Threshold', gold: 760, dust: 350, ankh: 2, enemies: [
-    { type: 'colossus', name: 'Pharaoh Golem', el: 'duat', hp: 1650, atk: 158 },
-    { type: 'colossus', name: 'Pharaoh Golem', el: 'flame', hp: 1650, atk: 158 },
-  ]},
-  { id: '2-5', ch: 2, title: 'Apophis, Chaos Serpent', gold: 1200, dust: 550, ankh: 6, isBoss: true, enemies: [
-    { type: 'apophis', name: 'Apophis, Chaos Serpent', el: 'duat', hp: 3200, atk: 188, isBoss: true },
-    { type: 'jackal', name: 'Fang of Apophis', el: 'flame', hp: 920, atk: 145 },
-  ]},
+  { id: '2-4', ch: 2, title: 'Sanctum Threshold', gold: 760, dust: 350, ankh: 2,
+    waves: [
+      [
+        { type: 'jackal', name: 'Sanctum Hound', el: 'duat', hp: 780, atk: 138 },
+        { type: 'scarab', name: 'Obsidian Scarab', el: 'flame', hp: 820, atk: 128 },
+      ],
+      [
+        { type: 'colossus', name: 'Pharaoh Golem', el: 'duat', hp: 1650, atk: 158 },
+        { type: 'colossus', name: 'Pharaoh Golem', el: 'flame', hp: 1650, atk: 158 },
+      ],
+    ],
+    enemies: [
+      { type: 'colossus', name: 'Pharaoh Golem', el: 'duat', hp: 1650, atk: 158 },
+      { type: 'colossus', name: 'Pharaoh Golem', el: 'flame', hp: 1650, atk: 158 },
+    ]},
+  { id: '2-5', ch: 2, title: 'Apophis, Chaos Serpent', gold: 1200, dust: 550, ankh: 6, isBoss: true,
+    waves: [
+      [
+        { type: 'jackal', name: 'Fang of Apophis', el: 'flame', hp: 820, atk: 140 },
+        { type: 'colossus', name: 'Chaos Sentinel', el: 'duat', hp: 1450, atk: 150 },
+      ],
+      [
+        { type: 'apophis', name: 'Apophis, Chaos Serpent', el: 'duat', hp: 3200, atk: 188, isBoss: true },
+        { type: 'jackal', name: 'Fang of Apophis', el: 'flame', hp: 920, atk: 145 },
+      ],
+    ],
+    enemies: [
+      { type: 'apophis', name: 'Apophis, Chaos Serpent', el: 'duat', hp: 3200, atk: 188, isBoss: true },
+      { type: 'jackal', name: 'Fang of Apophis', el: 'flame', hp: 920, atk: 145 },
+    ]},
 ];
 export const STAGE_MAP = Object.fromEntries(STAGES.map(s => [s.id, s]));
 
@@ -325,33 +370,78 @@ export const BANNERS = [
   {
     id: 'weapons', tag: 'WEAPONS', tagCls: 'wpn', name: 'Sacred Armory',
     sub: 'Equippable Relics • Signature Synergy',
-    desc: 'Forge hand-painted Egyptian weapons with Signature Deity bonuses. Duplicates auto-Refine (R1→R5).',
+    desc: 'Forge painted Egyptian weapons with Signature Netjer bonuses. Duplicate copies are stored for manual Refinement (R1→R5).',
     costGold: 140, usesAnkh: true, type: 'weapon',
     rates: 'Rare 60% • Epic 28% • Legendary 9.5% • Mythic Scepter 2.5%',
   },
   {
     id: 'scrolls', tag: 'SKILLS', tagCls: 'scr', name: 'Divine Scrolls',
     sub: 'Equippable Combat Blessings',
-    desc: 'Unseal ancient papyrus blessing scrolls granting shields, heals, Moxie bursts, and Eclipse crit waves. Duplicates upgrade Lv.1→Lv.5.',
+    desc: 'Unseal ancient papyrus blessing scrolls granting shields, heals, Moxie bursts, and Eclipse crit waves. Duplicate copies are stored for manual upgrades (Lv.1→Lv.5).',
     costGold: 140, usesAnkh: true, type: 'scroll',
     rates: 'Rare 60% • Epic 28% • Legendary 9.5% • Mythic Eclipse 2.5%',
   },
 ];
 
 export const SHOP_ITEMS = [
-  { id: 'shop_ankh', name: 'Royal Ankh Seal ×1', desc: 'Used for Featured, Weapon & Scroll Summons.', cost: 25, kind: 'ankh', amount: 1 },
-  { id: 'shop_dust', name: 'Sun Dust Pouch ×250', desc: 'Level up your Deities in the Arsenal.', cost: 20, kind: 'dust', amount: 250 },
-  { id: 'shop_anubis', name: 'Deity: Anubis', desc: 'Directly recruit Legendary Anubis (or +1 Copy).', cost: 160, kind: 'deity', itemId: 'anubis' },
-  { id: 'shop_scepter', name: 'Solar Winged Scepter', desc: 'Directly forge Ra\'s Mythic Signature Weapon.', cost: 180, kind: 'weapon', itemId: 'wpn_scepter' },
-  { id: 'shop_ra', name: 'Deity: RA, SUN KING', desc: 'Directly invoke Mythic RA, THE SUN KING.', cost: 260, kind: 'deity', itemId: 'ra' },
+  { id: 'shop_ankh', name: 'Royal Ankh Seal ×1', desc: 'Used for all Invocation banners.', cost: 25, kind: 'ankh', amount: 1 },
+  { id: 'shop_ankh_10', name: 'Royal Ankh Seal ×10', desc: 'Bundle of ten seals for a full ten-fold Invocation.', cost: 240, kind: 'ankh', amount: 10 },
+  { id: 'shop_dust', name: 'Solar Essence Pouch ×250', desc: 'EXP material strictly for leveling Netjer and Weapons.', cost: 20, kind: 'dust', amount: 250 },
+  { id: 'shop_gold', name: 'Solar Gold Coffer ×5,000', desc: 'Gold for leveling, Canopic enhancing, and Insight ascensions.', cost: 15, kind: 'gold', amount: 5000 },
+  { id: 'shop_anubis', name: 'Anubis, Judge of Souls', desc: 'Directly recruit Legendary Anubis (or +1 Ascension Seal).', cost: 160, kind: 'deity', itemId: 'anubis' },
+  { id: 'shop_scepter', name: 'Solar Winged Scepter', desc: 'Directly forge Ra\'s Mythic Signature Weapon (or +1 copy).', cost: 180, kind: 'weapon', itemId: 'wpn_scepter' },
+  { id: 'shop_ra', name: 'Ra, Sun King', desc: 'Directly invoke Mythic Ra, Sun King (or +1 Ascension Seal).', cost: 260, kind: 'deity', itemId: 'ra' },
 ];
 
 export const QUESTS = [
-  { id: 'q_pull1', title: 'First Invocation', desc: 'Perform 1 Summon on any Banner.', check: s => s.stats.pulls >= 1, gold: 240, ankh: 2, dust: 100 },
-  { id: 'q_clear1', title: 'Gates of Giza', desc: 'Clear Stage 1-1 with any rating.', check: s => (s.stageStars['1-1'] || 0) >= 1, gold: 220, ankh: 2, dust: 90 },
-  { id: 'q_merge3', title: 'Master of Hieroglyphs', desc: 'Merge 3 Incantation Cards in battle.', check: s => s.stats.merges >= 3, gold: 260, ankh: 2, dust: 110 },
-  { id: 'q_lvl5', title: 'Temple Training', desc: 'Level any Deity to Level 5.', check: s => Object.values(s.deities).some(d => d.lvl >= 5), gold: 260, ankh: 1, dust: 120 },
-  { id: 'q_boss1', title: 'Fall of the Colossus', desc: 'Defeat the Sandstone Colossus (Stage 1-5).', check: s => (s.stageStars['1-5'] || 0) >= 1, gold: 550, ankh: 4, dust: 260 },
-  { id: 'q_pull10', title: 'Devoted Pharaoh', desc: 'Perform 10 total Summons.', check: s => s.stats.pulls >= 10, gold: 480, ankh: 3, dust: 200 },
-  { id: 'q_boss2', title: 'Banisher of Apophis', desc: 'Defeat Apophis, Chaos Serpent (Stage 2-5).', check: s => (s.stageStars['2-5'] || 0) >= 1, gold: 1200, ankh: 8, dust: 500 },
+  { id: 'q_pull1',    cat: 'convening',  pts: 10, title: 'First Invocation',      desc: 'Perform 1 Invocation on any Banner.',             check: s => s.stats.pulls >= 1,                                         progress: s => ({ cur: Math.min(1, s.stats.pulls), max: 1 }),                                           gold: 240,  ankh: 2, dust: 100, amber: 80 },
+  { id: 'q_clear1',   cat: 'expedition', pts: 15, title: 'Gates of Giza',         desc: 'Clear Stage 1-1 with any rating.',                check: s => (s.stageStars['1-1'] || 0) >= 1,                            progress: s => ({ cur: (s.stageStars['1-1'] || 0) >= 1 ? 1 : 0, max: 1 }),                              gold: 220,  ankh: 2, dust: 90,  amber: 120 },
+  { id: 'q_merge3',   cat: 'mastery',    pts: 15, title: 'Master of Hieroglyphs', desc: 'Merge 3 Incantation Cards in battle.',            check: s => s.stats.merges >= 3,                                        progress: s => ({ cur: Math.min(3, s.stats.merges), max: 3 }),                                          gold: 260,  ankh: 2, dust: 110, amber: 80 },
+  { id: 'q_lvl5',     cat: 'mastery',    pts: 15, title: 'Temple Training',       desc: 'Level any Netjer to Level 5.',                    check: s => Object.values(s.deities).some(d => d.lvl >= 5),             progress: s => ({ cur: Math.min(5, Math.max(0, ...Object.values(s.deities).map(d => d.lvl))), max: 5 }), gold: 260,  ankh: 1, dust: 120, amber: 100 },
+  { id: 'q_pyramid1', cat: 'mastery',    pts: 15, title: 'First Ascension Seal',  desc: 'Awaken 1 Pyramid Seal tier using a duplicate.',   check: s => Object.values(s.deities).some(d => (d.pyramidTier || 0) >= 1), progress: s => ({ cur: Math.min(1, Math.max(0, ...Object.values(s.deities).map(d => d.pyramidTier || 0))), max: 1 }), gold: 320, ankh: 2, dust: 150, amber: 160 },
+  { id: 'q_boss1',    cat: 'expedition', pts: 20, title: 'Fall of the Colossus',  desc: 'Defeat the Sandstone Colossus (Stage 1-5).',      check: s => (s.stageStars['1-5'] || 0) >= 1,                            progress: s => ({ cur: (s.stageStars['1-5'] || 0) >= 1 ? 1 : 0, max: 1 }),                              gold: 550,  ankh: 4, dust: 260, amber: 240 },
+  { id: 'q_pull10',   cat: 'convening',  pts: 15, title: 'Devoted Pharaoh',       desc: 'Perform 10 total Invocations.',                   check: s => s.stats.pulls >= 10,                                        progress: s => ({ cur: Math.min(10, s.stats.pulls), max: 10 }),                                         gold: 480,  ankh: 3, dust: 200, amber: 160 },
+  { id: 'q_boss2',    cat: 'expedition', pts: 25, title: 'Banisher of Apophis',   desc: 'Defeat Apophis, Chaos Serpent (Stage 2-5).',      check: s => (s.stageStars['2-5'] || 0) >= 1,                            progress: s => ({ cur: (s.stageStars['2-5'] || 0) >= 1 ? 1 : 0, max: 1 }),                              gold: 1200, ankh: 8, dust: 500, amber: 480 },
+  { id: 'q_daily_battle', cat: 'daily',  pts: 10, title: 'Daily Skirmish',        desc: 'Win 1 Battle across Campaign or Star Trials.',    check: s => (s.stats.wins || 0) >= 1,                                   progress: s => ({ cur: Math.min(1, s.stats.wins || 0), max: 1 }),                                           gold: 300,  ankh: 1, dust: 150, amber: 60 },
+  { id: 'q_daily_invoke', cat: 'daily',  pts: 10, title: 'Daily Offering',        desc: 'Perform 1 Invocation on any Banner.',             check: s => (s.stats.pulls || 0) >= 1,                                  progress: s => ({ cur: Math.min(1, s.stats.pulls || 0), max: 1 }),                                          gold: 200,  ankh: 0, dust: 100, amber: 80 },
+  { id: 'q_trial_3',  cat: 'expedition', pts: 15, title: 'Stargazer of Kemet',    desc: 'Clear 3 Star Trial floors across Constellations.',check: s => ((s.trialProgress?.sah || s.trialFloor || 0) + (s.trialProgress?.sopdet || 0) + (s.trialProgress?.meskhetiu || 0)) >= 3, progress: s => ({ cur: Math.min(3, (s.trialProgress?.sah || s.trialFloor || 0) + (s.trialProgress?.sopdet || 0) + (s.trialProgress?.meskhetiu || 0)), max: 3 }), gold: 450, ankh: 2, dust: 220, amber: 160 },
+  { id: 'q_canopic_up', cat: 'mastery',  pts: 15, title: 'Vessel Alchemist',      desc: 'Enhance any Canopic Vessel to Level 3+.',         check: s => (s.canopics || []).some(c => (c.lvl || 1) >= 3),            progress: s => ({ cur: Math.min(3, Math.max(1, ...(s.canopics || []).map(c => c.lvl || 1))), max: 3 }),     gold: 350,  ankh: 1, dust: 200, amber: 120 },
+  { id: 'q_weapon_ref', cat: 'mastery',  pts: 15, title: 'Keeper of Relics',      desc: 'Own or Refine any Sacred Weapon.',                check: s => Object.keys(s.weapons || {}).length >= 1,                   progress: s => ({ cur: Math.min(1, Object.keys(s.weapons || {}).length), max: 1 }),                         gold: 400,  ankh: 1, dust: 180, amber: 120 },
 ];
+
+export const OBELISK_MILESTONES = [
+  { pts: 25,  label: 'Base Seal',     gold: 300,  ankh: 2, amber: 160 },
+  { pts: 50,  label: 'Inner Shaft',   gold: 500,  ankh: 3, amber: 240 },
+  { pts: 75,  label: 'Solar Prism',   gold: 800,  ankh: 4, amber: 320 },
+  { pts: 100, label: 'Benben Crown',  gold: 1500, ankh: 6, amber: 480 },
+];
+
+export const STORY_SCENES = {
+  '1-1': {
+    title: 'Prologue — Dawn Over Giza',
+    bg: 'bg_giza',
+    lines: [
+      { speaker: 'Medjay Guard', portrait: 'card_medjay', text: 'The outer seals have cracked, Pharaoh. Tomb Scarabs are spilling out from the Duat rift.' },
+      { speaker: 'Lotus Priestess', portrait: 'card_lotus', text: 'Hold steady. When two matching incantations meet in your hand, their hieroglyphs fuse into a higher seal.' },
+      { speaker: 'Medjay Guard', portrait: 'card_medjay', text: 'Strike their weakness to shatter their guard and build Moxie. Let us reclaim the courtyard!' },
+    ],
+  },
+  '1-5': {
+    title: 'Chapter I Finale — The Sandstone Colossus',
+    bg: 'splash_medjay',
+    lines: [
+      { speaker: 'Lotus Priestess', portrait: 'card_lotus', text: 'Wait—the temple pillars are moving! A Sandstone Colossus guards the inner gate.' },
+      { speaker: 'Medjay Guard', portrait: 'card_medjay', text: 'Its armor hardens when cornered. Watch for its Phase 2 ward at half health and break its Duat core with Sun strikes.' },
+      { speaker: 'Sandstone Colossus', portrait: 'enemy_colossus', text: 'INTRUDERS OF THE SANCTUARY... TURN TO DUST.' },
+    ],
+  },
+  '2-5': {
+    title: 'Chapter II Finale — Coils of Apophis',
+    bg: 'splash_ra',
+    lines: [
+      { speaker: 'Anubis', portrait: 'card_anubis', text: 'Beyond this threshold coils the Devourer of the Sun. Every shadow in Giza answers to its hiss.' },
+      { speaker: 'RA, SUN KING', portrait: 'card_ra', text: 'Apophis rises once more to swallow the horizon. Unleash every seal and every Ultimate—dawn will not yield.' },
+      { speaker: 'Apophis, Chaos Serpent', portrait: 'enemy_apophis', text: 'THE ETERNAL SUN SHALL EXTINGUISH TONIGHT!' },
+    ],
+  },
+};

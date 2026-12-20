@@ -1,0 +1,22 @@
+{
+  "name": "Temple of Ra — Chronicles of the Eternal Sun",
+  "short_name": "Temple of Ra",
+  "description": "An Ancient Egyptian card-merge turn-based gacha RPG inspired by Reverse: 1999.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0d0a07",
+  "theme_color": "#0d0a07",
+  "icons": [
+    {
+      "src": "./art/ico_gold.webp",
+      "sizes": "192x192",
+      "type": "image/webp"
+    },
+    {
+      "src": "./art/ico_gold.webp",
+      "sizes": "512x512",
+      "type": "image/webp"
+    }
+  ]
+}
