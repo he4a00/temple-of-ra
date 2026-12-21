@@ -8257,3 +8257,13 @@ small .el-ico.is-custom-el {
   overflow-y: auto !important;
   padding-right: 4px;
 }
+
+
+/* Un-squished Face-Centered Character Avatars Across All Squad/Picker/Battle Thumbs */
+.sq-pick-card > img,
+.sq4-card img,
+.ti-thumb,
+.rep-ally-thumb {
+  object-fit: cover !important;
+  object-position: center 12% !important;
+}
