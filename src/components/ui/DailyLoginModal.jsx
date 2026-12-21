@@ -128,7 +128,7 @@ export default function DailyLoginModal() {
                 className={`dl-tab ${!isWelcome ? 'is-active' : ''}`}
                 onClick={() => { setTrackId('weekly'); setSelectorOpen(false); sfx.cardSelect(); }}
               >
-                <span>Weekly Blessing ({claimedCount}/7)</span>
+                <span>Weekly Blessing ({lb.weeklyClaimedDays || 0}/7)</span>
                 {weeklyReady && <i className="dl-dot" />}
               </button>
             </div>
