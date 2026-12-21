@@ -7569,3 +7569,28 @@ button:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2p
 .dlb-score { display: flex; flex-direction: column; align-items: flex-end; }
 .dlb-score strong { font-size: 13px; color: #f5d892; }
 .dlb-score small { font-size: 10px; color: #bfa982; }
+
+/* =====================================================================
+   MOBILE, TABLET & RESPONSIVE POLISH (<= 1024px / <= 768px)
+   ===================================================================== */
+@media (max-width: 1024px) {
+  .crypt-chamber-screen { overflow-y: auto; height: auto; min-height: 100%; }
+  .crypt-split-layout { grid-template-columns: 1fr; }
+  .crypt-tomb-switcher { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crypt-tier-rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-diff-row, .lab-path-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .osiris-layout { grid-template-columns: 1fr; }
+  .weekly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-draft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crypt-loot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 720px) {
+  .lab-screen, .crypt-chamber-screen { padding: 58px 14px 24px; }
+  .lab-hero, .lab-launch-bar, .cbs-footer, .crypt-loot-footer { flex-direction: column; align-items: stretch; }
+  .lab-diff-row, .lab-path-grid, .weekly-grid, .lab-draft-grid, .crypt-attune-grid, .lab-merch-services, .lab-merch-grid, .lab-sum-reward-grid, .crypt-loot-grid {
+    grid-template-columns: 1fr;
+  }
+  .crypt-tomb-switcher, .crypt-tier-rail { grid-template-columns: 1fr; }
+  .tarot-card { touch-action: none; }
+}

@@ -13,7 +13,7 @@ export const metadata = {
   openGraph: {
     title: 'Temple of Ra — Chronicles of the Eternal Sun',
     description: "Command ancient Egyptian deities in tactical card-merge combat, convene signature relics, and ascend the Trials of Ma'at.",
-    images: ['/art/splash_ra.jpg'],
+    images: ['/art/splash_ra.webp'],
     type: 'website',
   },
 };
