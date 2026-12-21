@@ -583,41 +583,36 @@ export default function LabyrinthScreen() {
             </div>
           </div>
 
-          <div className="lab-gate-stage">
-            {/* LEFT RAIL: COMPACT GATE SELECTOR I–V */}
-            <aside className="lab-gate-rail" aria-label="Select Gate Difficulty">
-              <div className="lab-rail-kicker">SELECT GATE</div>
-              {LABYRINTH_DIFFICULTIES.map((d) => {
-                const locked = d.tier > (lab.unlockedDiff || 1);
-                const active = selectedDiff === d.tier;
-                return (
-                  <button
-                    key={d.tier}
-                    type="button"
-                    disabled={locked}
-                    className={`lab-gate-tab ${active ? 'is-selected' : ''} ${locked ? 'is-locked' : ''}`}
-                    onClick={() => setSelectedDiff(d.tier)}
-                  >
-                    <span className="lgt-art" style={{ backgroundImage: `url(${ASSETS['lab_gate_' + d.tier]})` }} />
-                    <span className="lgt-roman">{d.roman}</span>
-                    <div className="lgt-copy">
-                      <strong>{d.name}</strong>
-                      <small>{locked ? 'Locked' : `Rec. ${(d.recSekhem || 0).toLocaleString()} • ×${d.scoreMult.toFixed(2)}`}</small>
-                    </div>
-                  </button>
-                );
-              })}
-            </aside>
-
-            {/* RIGHT OPEN VIEWPORT: FLOATING GATE EDITORIAL */}
-            <div className="lab-gate-editorial">
-              <div className="header-kicker">GATE {diffSpec.roman} • {diffSpec.subtitle.toUpperCase()}</div>
+          <div className="lab-gate-stage is-minimal">
+            {/* RIGHT/CENTER OPEN VIEWPORT: FLOATING GATE EDITORIAL + CLEAN HORIZONTAL STEPPER */}
+            <div className="lab-gate-editorial is-frameless">
+              <div className="header-kicker">GATE {diffSpec.roman} OF V • {diffSpec.subtitle.toUpperCase()}</div>
               <h1 className="display-title lab-gate-title">{diffSpec.name}</h1>
               <div className="lab-gate-pills">
                 <span>Score ×{diffSpec.scoreMult.toFixed(2)}</span>
                 <span>+{diffSpec.essenceReward} Duat Essence</span>
                 <span>{diffSpec.canopicMinRarity.toUpperCase()}+ Canopic</span>
                 <span>Rec. {(diffSpec.recSekhem || 0).toLocaleString()} Sekhem</span>
+              </div>
+
+              <div className="lab-gate-stepper" role="tablist" aria-label="Select Gate Difficulty">
+                {LABYRINTH_DIFFICULTIES.map((d) => {
+                  const locked = d.tier > (lab.unlockedDiff || 1);
+                  const active = selectedDiff === d.tier;
+                  return (
+                    <button
+                      key={d.tier}
+                      type="button"
+                      disabled={locked}
+                      className={`lab-step-node ${active ? 'is-selected' : ''} ${locked ? 'is-locked' : ''}`}
+                      onClick={() => setSelectedDiff(d.tier)}
+                      title={`${d.name} • Rec. ${(d.recSekhem || 0).toLocaleString()} Sekhem`}
+                    >
+                      <span className="lsn-num">{d.roman}</span>
+                      <span className="lsn-name">{d.name.split(' ')[0]}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
