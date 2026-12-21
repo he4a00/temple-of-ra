@@ -113,10 +113,49 @@ export const TRIAL_FLOORS = [
   },
 ];
 
-// 3 Playable Kemetic Constellations (30 total star-floors)
-export const CONSTELLATION_FLOORS = {
-  sah: TRIAL_FLOORS,
-  sopdet: [
+// Escalate Constellation II (Sopdet) & III (Meskhetiu) so endgame power continues
+// seamlessly from Constellation I (Sah Star 10 ~24k) instead of resetting to 2k.
+function escalateConstellation(floors, { minTotalHp, maxTotalHp, startHpM, endHpM, startAtkM, endAtkM, rewMult }) {
+  const n = Math.max(1, floors.length - 1);
+  return floors.map((fl, idx) => {
+    const t = idx / n;
+    const hpM = Number((startHpM + (endHpM - startHpM) * t).toFixed(2));
+    const atkM = Number((startAtkM + (endAtkM - startAtkM) * t).toFixed(2));
+    const targetTotalHp = Math.round(minTotalHp + (maxTotalHp - minTotalHp) * t);
+    const scaleList = (list) => {
+      const curHp = list.reduce((s, e) => s + (e.hp || 500), 0) || 1;
+      const factor = Math.max(1, targetTotalHp / curHp);
+      return list.map((e) => ({
+        ...e,
+        hp: Math.round(e.hp * factor),
+        atk: Math.round(e.atk * Math.pow(factor, 0.32)),
+      }));
+    };
+    const waves = fl.waves ? fl.waves.map((w) => {
+      const allHp = fl.waves.flat().reduce((s, e) => s + (e.hp || 500), 0) || 1;
+      const factor = Math.max(1, targetTotalHp / allHp);
+      return w.map((e) => ({
+        ...e,
+        hp: Math.round(e.hp * factor),
+        atk: Math.round(e.atk * Math.pow(factor, 0.32)),
+      }));
+    }) : undefined;
+    const enemies = waves ? waves[waves.length - 1] : scaleList(fl.enemies);
+    return {
+      ...fl,
+      hpM,
+      atkM,
+      gold: Math.round(fl.gold * rewMult),
+      dust: Math.round(fl.dust * rewMult),
+      scarab: Math.round(fl.scarab * (1 + (rewMult - 1) * 0.5)),
+      ...(waves ? { waves } : {}),
+      enemies,
+    };
+  });
+}
+
+// 3 Playable Kemetic Constellations (30 total star-floors with continuous endgame escalation)
+const SOPDET_RAW = [
     { floor: 1,  title: 'First Flood of Sirius',  mod: 'Elemental Mastery — Nile & Duat Vanguard',    hpM: 1.05, atkM: 1.0,  gold: 260, dust: 220, ankh: 1, scarab: 15, enemies: [{ type: 'scarab', name: 'Tidal Scarab', el: 'nile', hp: 520, atk: 68 }, { type: 'jackal', name: 'Mist Jackal', el: 'duat', hp: 490, atk: 72 }] },
     { floor: 2,  title: 'Lotus Colonnade',        mod: 'High Essence Yield — Swift Strikes',          hpM: 1.12, atkM: 1.06, gold: 300, dust: 280, ankh: 1, scarab: 18, enemies: [{ type: 'jackal', name: 'Delta Stalker', el: 'nile', hp: 640, atk: 84 }, { type: 'scarab', name: 'Dawn Beetle', el: 'sun', hp: 620, atk: 80 }] },
     { floor: 3,  title: 'Starlight Basin',        mod: 'Counter Elements Deal +30% Bonus DMG',        hpM: 1.18, atkM: 1.12, gold: 350, dust: 340, ankh: 1, scarab: 20, enemies: [{ type: 'colossus', name: 'Nile Obelisk', el: 'nile', hp: 1120, atk: 102 }, { type: 'jackal', name: 'Ash Fang', el: 'flame', hp: 680, atk: 96 }] },
@@ -145,8 +184,9 @@ export const CONSTELLATION_FLOORS = {
       ],
       enemies: [{ type: 'apophis', name: 'Apophis, Abyss Serpent', el: 'nile', hp: 4800, atk: 215, isBoss: true }, { type: 'scarab', name: 'Sirius Scarab', el: 'sun', hp: 1400, atk: 160 }],
     },
-  ],
-  meskhetiu: [
+];
+
+const MESKHETIU_RAW = [
     { floor: 1,  title: 'Iron Gate of the North', mod: 'Boss Gauntlet — Reinforced Vanguard',         hpM: 1.25, atkM: 1.18, startShield: 0.15, gold: 420, dust: 240, ankh: 1, scarab: 22, enemies: [{ type: 'colossus', name: 'Iron Colossus', el: 'flame', hp: 1550, atk: 118 }, { type: 'jackal', name: 'Cinder Fang', el: 'flame', hp: 780, atk: 108 }] },
     { floor: 2,  title: 'Forge of Sekhmet',       mod: 'Burning Sands — Heavy Flame Strikes',         hpM: 1.32, atkM: 1.24, gold: 480, dust: 280, ankh: 1, scarab: 24, enemies: [{ type: 'jackal', name: 'Sekhmet Hound', el: 'flame', hp: 960, atk: 124 }, { type: 'jackal', name: 'Solar Hound', el: 'sun', hp: 960, atk: 124 }] },
     { floor: 3,  title: 'Obsidian Altar',         mod: 'Dual Titans — High Gold Bounty',              hpM: 1.38, atkM: 1.3,  gold: 560, dust: 320, ankh: 2, scarab: 28, enemies: [{ type: 'colossus', name: 'Obsidian Titan', el: 'duat', hp: 1850, atk: 138 }, { type: 'colossus', name: 'Sun Titan', el: 'sun', hp: 1750, atk: 134 }] },
@@ -175,5 +215,26 @@ export const CONSTELLATION_FLOORS = {
       ],
       enemies: [{ type: 'apophis', name: 'Apophis, Eclipse Sovereign', el: 'flame', hp: 5800, atk: 242, isBoss: true }, { type: 'scarab', name: 'Cinder Scarab', el: 'duat', hp: 1650, atk: 185 }],
     },
-  ],
+];
+
+export const CONSTELLATION_FLOORS = {
+  sah: TRIAL_FLOORS,
+  sopdet: escalateConstellation(SOPDET_RAW, {
+    minTotalHp: 9400,
+    maxTotalHp: 14800,
+    startHpM: 1.72,
+    endHpM: 2.15,
+    startAtkM: 1.58,
+    endAtkM: 1.92,
+    rewMult: 1.55,
+  }),
+  meskhetiu: escalateConstellation(MESKHETIU_RAW, {
+    minTotalHp: 15600,
+    maxTotalHp: 23500,
+    startHpM: 2.22,
+    endHpM: 2.75,
+    startAtkM: 1.96,
+    endAtkM: 2.40,
+    rewMult: 2.25,
+  }),
 };
