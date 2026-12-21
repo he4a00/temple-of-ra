@@ -3,6 +3,7 @@ import {
   SCROLLS, SCROLL_MAP, STAGES, STAGE_MAP, BANNERS, SHOP_ITEMS, QUESTS, OBELISK_MILESTONES, STAR_REQ
 } from '../data/gameData.js';
 import { STORY_ACTS, STORY_ACT_LIST, LORE_CODEX, LORE_MAP, STORY_GUESTS } from '../data/storyData.js';
+import { REDEEM_CODES, normalizeCode } from '../data/redeemCodes.js';
 import { INSIGHT_TIERS, PYRAMID_TIERS, GEAR_LEVEL, DEITY_LEVEL, COMBAT_BALANCE, TRIAL_FLOORS, GACHA_BALANCE } from '../data/balance.js';
 import { CANOPIC_SETS, CANOPIC_SLOTS, CANOPIC_SET_MAP, STAT_META, fmtStatVal, calcCanopicStats, calcCanopicNextMainVal, calcCanopicEnhanceCost, calcCanopicEnhanceMultiCost, calcCanopicSalvageValue, canopicPieceArtKey } from '../data/canopics.js';
 import {
@@ -4228,6 +4229,108 @@ export function bootApp(ASSETS) {
       b.classList.toggle('fast', +b.dataset.sp === state.battleSpeed);
     });
     document.getElementById('saveStatusMsg').textContent = '';
+
+    let redeemBox = document.getElementById('redeemCodeSection');
+    if (!redeemBox) {
+      const saveMsg = document.getElementById('saveStatusMsg');
+      if (saveMsg && saveMsg.parentNode) {
+        redeemBox = document.createElement('div');
+        redeemBox.id = 'redeemCodeSection';
+        redeemBox.className = 'redeem-box';
+        redeemBox.innerHTML = `
+          <div class="redeem-head">
+            <span class="micro-label">REDEEM ROYAL CODE</span>
+            <small>One claim per account</small>
+          </div>
+          <div class="redeem-row">
+            <input type="text" id="redeemCodeInput" class="redeem-input" placeholder="Enter code (e.g. TEMPLEOFRA)" autocomplete="off" spellcheck="false" />
+            <button type="button" id="btnRedeemCode" class="brass-btn gold mini-btn">Redeem</button>
+          </div>
+          <div id="redeemStatusMsg" class="redeem-status"></div>
+        `;
+        saveMsg.parentNode.insertBefore(redeemBox, saveMsg);
+
+        const inputEl = document.getElementById('redeemCodeInput');
+        const btnEl = document.getElementById('btnRedeemCode');
+        const statusEl = document.getElementById('redeemStatusMsg');
+        const doRedeem = async () => {
+          const code = normalizeCode(inputEl?.value);
+          if (!code) {
+            if (statusEl) { statusEl.className = 'redeem-status is-err'; statusEl.textContent = 'Please enter a Royal Code.'; }
+            return;
+          }
+          if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Checking...'; }
+          if (statusEl) { statusEl.className = 'redeem-status'; statusEl.textContent = ''; }
+
+          let result = null;
+          if (window.__raSignedIn) {
+            try {
+              const resp = await fetch('/api/redeem', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code, fallbackState: state }),
+              });
+              const data = await resp.json();
+              if (!resp.ok) {
+                result = { ok: false, msg: data?.error || 'Could not redeem code.' };
+              } else {
+                if (data?.state) {
+                  localStorage.setItem(SAVE_KEY, JSON.stringify(data.state));
+                  loadState();
+                  saveState();
+                }
+                result = { ok: true, code: data.code, title: data.title, rewards: data.rewards || [] };
+              }
+            } catch {
+              result = { ok: false, msg: 'Network error while verifying code.' };
+            }
+          } else {
+            const entry = REDEEM_CODES[code];
+            if (!entry) {
+              result = { ok: false, msg: 'Invalid or inactive Royal Code.' };
+            } else {
+              if (!Array.isArray(state.redeemedCodes)) state.redeemedCodes = [];
+              if (state.redeemedCodes.includes(entry.code)) {
+                result = { ok: false, msg: 'You have already redeemed this code.' };
+              } else {
+                state.redeemedCodes.push(entry.code);
+                for (const r of entry.rewards) {
+                  if (r.kind === 'gold') state.gold = (state.gold || 0) + r.amount;
+                  else if (r.kind === 'dust') state.dust = (state.dust || 0) + r.amount;
+                  else if (r.kind === 'ankh') state.ankh = (state.ankh || 0) + r.amount;
+                  else if (r.kind === 'amber') state.solarAmber = (state.solarAmber || 0) + r.amount;
+                }
+                saveState();
+                result = { ok: true, code: entry.code, title: entry.title, rewards: entry.rewards };
+              }
+            }
+          }
+
+          if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Redeem'; }
+          if (!result?.ok) {
+            if (statusEl) { statusEl.className = 'redeem-status is-err'; statusEl.textContent = result?.msg || 'Redeem failed.'; }
+            return;
+          }
+          if (inputEl) inputEl.value = '';
+          if (statusEl) { statusEl.className = 'redeem-status is-ok'; statusEl.textContent = `Redeemed ${result.code}!`; }
+          sfx.reveal('legendary');
+          updateCurrencies();
+          window.__raReactRefresh?.();
+          window.__raShowRewardModal?.({
+            kicker: `ROYAL CODE • ${result.code}`,
+            title: result.title || 'Code Redeemed',
+            subtitle: 'Your Royal Code tribute has been delivered to your vault.',
+            items: result.rewards,
+          });
+        };
+        if (btnEl) btnEl.onclick = doRedeem;
+        if (inputEl) inputEl.onkeydown = (ev) => { if (ev.key === 'Enter') doRedeem(); };
+      }
+    } else {
+      const statusEl = document.getElementById('redeemStatusMsg');
+      if (statusEl) statusEl.textContent = '';
+    }
+
     document.getElementById('settingsOverlay').classList.add('show');
   }
 
