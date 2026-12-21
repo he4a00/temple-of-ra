@@ -83,6 +83,7 @@ export default function LabyrinthScreen() {
   const osirisPerks = computeOsirisPerks();
 
   const [subTab, setSubTab] = useState('expedition'); // 'expedition' | 'osiris' | 'weekly'
+  const [pathPickerOpen, setPathPickerOpen] = useState(false);
   const [lbEntries, setLbEntries] = useState([]);
   const [lbLoading, setLbLoading] = useState(false);
 
@@ -542,31 +543,27 @@ export default function LabyrinthScreen() {
     );
   }
 
-  // ── HUB VIEW (No Active Run) ──
+  // ── HUB VIEW (No Active Run) — Full-Screen Gate Showcase + Post-Entry Path Selection ──
   if (!activeRun) {
     const squad = state.squad || [];
     const diffSpec = getDifficultySpec(selectedDiff);
     const chosenPath = PATRON_PATHS[selectedPath] || PATRON_PATHS.ra;
 
-    const handleEnter = () => {
+    const handleConfirmEnter = () => {
+      setPathPickerOpen(false);
       startLabyrinthRun(selectedDiff, selectedPath);
     };
 
     return (
-      <div className="lab-screen">
-        <div className="lab-bg-veil" style={{ backgroundImage: `url(${ASSETS.bg_duat_labyrinth})` }} />
-        <div className="lab-bg-vignette" />
-        <div className="lab-shell">
-          {subNavEl}
-          <div className="lab-hero lab-hero-lux">
-            <div className="lab-hero-copy">
-              <div className="header-kicker">ROGUELITE ENDGAME • 12 GATES OF NIGHT</div>
-              <h1 className="display-title lab-title">The Duat Labyrinth</h1>
-              <p className="lab-subtitle">
-                Chart 8 branching chambers of the Underworld, draft stacking Divine Blessings and rule-bending Curios,
-                and unleash your Patron Path&apos;s Resonance against Apophis.
-              </p>
-            </div>
+      <div className="lab-screen is-full-gate">
+        <div
+          className="lab-bg-veil is-gate-live"
+          style={{ backgroundImage: `url(${ASSETS['lab_gate_' + diffSpec.tier] || ASSETS.bg_duat_labyrinth})` }}
+        />
+        <div className="lab-bg-vignette is-gate-vignette" />
+        <div className="lab-shell is-gate-shell">
+          <div className="lab-gate-topbar">
+            {subNavEl}
             <div className="lab-meta-pills">
               <div className="lab-meta-pill has-ico">
                 <img src={ASSETS.ico_essence} alt="" className="lab-cur-img" />
@@ -581,74 +578,51 @@ export default function LabyrinthScreen() {
               </div>
               <div className="lab-meta-pill">
                 <span>Best Score</span>
-                <strong>{lab.bestScore || 0}</strong>
+                <strong>{(lab.bestScore || 0).toLocaleString()}</strong>
               </div>
             </div>
           </div>
 
-          {/* DIFFICULTY WORLD CARDS */}
-          <div className="lab-section-label">1. Select Gate Difficulty</div>
-          <div className="lab-diff-row">
-            {LABYRINTH_DIFFICULTIES.map((d) => {
-              const locked = d.tier > (lab.unlockedDiff || 1);
-              const active = selectedDiff === d.tier;
-              return (
-                <button
-                  key={d.tier}
-                  type="button"
-                  disabled={locked}
-                  className={`lab-diff-card is-world ${active ? 'is-selected' : ''} ${locked ? 'is-locked' : ''}`}
-                  onClick={() => setSelectedDiff(d.tier)}
-                >
-                  <div className="lab-diff-art" style={{ backgroundImage: `url(${ASSETS['lab_gate_' + d.tier]})` }} />
-                  <div className="lab-diff-scrim" />
-                  <div className="lab-diff-inner">
-                    <div className="lab-diff-top">
-                      <span className="lab-diff-roman">{d.roman}</span>
-                      {locked ? <span className="lab-lock-tag">Locked</span> : <span className="lab-diff-mult">×{d.scoreMult.toFixed(2)}</span>}
+          <div className="lab-gate-stage">
+            {/* LEFT RAIL: COMPACT GATE SELECTOR I–V */}
+            <aside className="lab-gate-rail" aria-label="Select Gate Difficulty">
+              <div className="lab-rail-kicker">SELECT GATE</div>
+              {LABYRINTH_DIFFICULTIES.map((d) => {
+                const locked = d.tier > (lab.unlockedDiff || 1);
+                const active = selectedDiff === d.tier;
+                return (
+                  <button
+                    key={d.tier}
+                    type="button"
+                    disabled={locked}
+                    className={`lab-gate-tab ${active ? 'is-selected' : ''} ${locked ? 'is-locked' : ''}`}
+                    onClick={() => setSelectedDiff(d.tier)}
+                  >
+                    <span className="lgt-roman">{d.roman}</span>
+                    <div className="lgt-copy">
+                      <strong>{d.name}</strong>
+                      <small>{locked ? 'Locked' : `Rec. ${(d.recSekhem || 0).toLocaleString()} • ×${d.scoreMult.toFixed(2)}`}</small>
                     </div>
-                    <div className="lab-diff-bottom">
-                      <div className="lab-diff-name">{d.name}</div>
-                      <div className="lab-diff-sub">{d.subtitle}</div>
-                      <div className="lab-diff-rewards">+{d.essenceReward} Essence • {d.canopicMinRarity.toUpperCase()}</div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
+            </aside>
+
+            {/* RIGHT OPEN VIEWPORT: FLOATING GATE EDITORIAL */}
+            <div className="lab-gate-editorial">
+              <div className="header-kicker">GATE {diffSpec.roman} • {diffSpec.subtitle.toUpperCase()}</div>
+              <h1 className="display-title lab-gate-title">{diffSpec.name}</h1>
+              <div className="lab-gate-pills">
+                <span>Score ×{diffSpec.scoreMult.toFixed(2)}</span>
+                <span>+{diffSpec.essenceReward} Duat Essence</span>
+                <span>{diffSpec.canopicMinRarity.toUpperCase()}+ Canopic</span>
+                <span>Rec. {(diffSpec.recSekhem || 0).toLocaleString()} Sekhem</span>
+              </div>
+            </div>
           </div>
 
-          {/* PATRON PATH MEDALLION CARDS */}
-          <div className="lab-section-label">2. Choose Starting Patron Path</div>
-          <div className="lab-path-grid">
-            {PATRON_PATH_LIST.map((p) => {
-              const active = selectedPath === p.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`lab-path-card is-medallion ${active ? 'is-selected' : ''}`}
-                  style={{ '--path-col': p.color, '--path-glow': p.glow }}
-                  onClick={() => setSelectedPath(p.id)}
-                >
-                  <div className="lab-path-medallion-wrap">
-                    <div className="lab-path-aura" />
-                    <img src={pathArt(p.id)} alt={p.name} className="lab-path-medallion-img" />
-                  </div>
-                  <div className="lab-path-name">{p.name}</div>
-                  <div className="lab-path-epithet">{p.epithet}</div>
-                  <p className="lab-path-desc">{p.desc}</p>
-                  <div className="lab-path-res">
-                    <strong>Resonance (3)</strong>
-                    <span>{p.resonanceName}</span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* SQUAD PREVIEW + CTA */}
-          <div className="lab-launch-bar">
+          {/* PINNED BOTTOM SQUAD + ENTER GATE BAR */}
+          <div className="lab-launch-bar is-floating">
             <div className="lab-squad-preview">
               <div className="lab-squad-label">Expedition Squad (Slots 1–3 Active • 4 Reserve)</div>
               <div className="lab-squad-avatars">
@@ -680,14 +654,67 @@ export default function LabyrinthScreen() {
               <div className="lab-launch-meta">
                 <span>Gate {diffSpec.roman}: {diffSpec.name}</span>
                 <span>•</span>
-                <span style={{ color: chosenPath.color }}>{chosenPath.name}</span>
+                <span>Choose Patron Path on Entry</span>
               </div>
-              <button type="button" className="brass-btn gold lab-enter-btn" onClick={handleEnter}>
-                Enter the Duat
+              <button type="button" className="brass-btn gold lab-enter-btn" onClick={() => setPathPickerOpen(true)}>
+                Enter Gate {diffSpec.roman} →
               </button>
             </div>
           </div>
         </div>
+
+        {/* POST-ENTRY PATRON PATH SELECTION MODAL */}
+        {pathPickerOpen && (
+          <div className="lab-overlay" onClick={() => setPathPickerOpen(false)}>
+            <div className="lab-path-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="lab-path-modal-head">
+                <div>
+                  <div className="header-kicker">GATE {diffSpec.roman} • {diffSpec.name.toUpperCase()}</div>
+                  <h2 className="display-title" style={{ margin: '4px 0 0', fontSize: 24, color: '#f6d57a' }}>
+                    Choose Your Patron Path
+                  </h2>
+                </div>
+                <button type="button" className="nav-chip" onClick={() => setPathPickerOpen(false)}>Back</button>
+              </div>
+
+              <div className="lab-path-grid">
+                {PATRON_PATH_LIST.map((p) => {
+                  const active = selectedPath === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`lab-path-card is-medallion ${active ? 'is-selected' : ''}`}
+                      style={{ '--path-col': p.color, '--path-glow': p.glow }}
+                      onClick={() => setSelectedPath(p.id)}
+                    >
+                      <div className="lab-path-medallion-wrap">
+                        <div className="lab-path-aura" />
+                        <img src={pathArt(p.id)} alt={p.name} className="lab-path-medallion-img" />
+                      </div>
+                      <div className="lab-path-name">{p.name}</div>
+                      <div className="lab-path-epithet">{p.epithet}</div>
+                      <p className="lab-path-desc">{p.desc}</p>
+                      <div className="lab-path-res">
+                        <strong>Resonance (3)</strong>
+                        <span>{p.resonanceName}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="lab-path-modal-foot">
+                <span style={{ color: chosenPath.color, fontWeight: 700, fontSize: 13 }}>
+                  Selected: {chosenPath.name} — {chosenPath.epithet}
+                </span>
+                <button type="button" className="brass-btn gold lab-enter-btn" onClick={handleConfirmEnter}>
+                  Begin Expedition →
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
