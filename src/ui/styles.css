@@ -8776,3 +8776,54 @@ small .el-ico.is-custom-el {
 }
 .redeem-status.is-err { color: #ff7b6b; }
 .redeem-status.is-ok { color: #5eead4; }
+
+
+/* Fix Summon Screen Viewport Fit (Zero Bottom Cutoff) & Non-Zoomed Full-Width Splash Art */
+.summon-full {
+  height: 100% !important;
+  overflow: hidden !important;
+}
+.summon-splash-bg,
+.summon-splash-bg.relic-mode {
+  background-color: #090705 !important;
+  background-size: contain !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  transform: none !important;
+}
+.summon-overlay-ui {
+  padding: 12px 26px 16px !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+.banner-rail-float {
+  gap: 6px !important;
+}
+.banner-pill {
+  min-height: 44px !important;
+  padding: 6px 12px !important;
+}
+.banner-pill .bp-tag {
+  font-size: 9px !important;
+}
+.banner-pill strong {
+  font-size: 13px !important;
+}
+.banner-editorial-float {
+  gap: 5px !important;
+}
+.banner-headline {
+  font-size: clamp(24px, 2.6vw, 34px) !important;
+  margin: 0 !important;
+}
+.banner-copy {
+  font-size: 12.5px !important;
+  margin: 0 !important;
+  max-width: 520px !important;
+}
+.summon-bottom-area {
+  gap: 10px !important;
+}
+.summon-bottom-bar {
+  margin-top: 2px !important;
+}

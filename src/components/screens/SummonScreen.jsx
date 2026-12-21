@@ -67,7 +67,13 @@ export default function SummonScreen() {
       : b.id === 'scrolls'
         ? SCROLLS
         : [];
-  const poolDeities = b.excludeMythic ? DEITIES.filter((d) => d.rarity !== 'mythic') : DEITIES;
+  const basePoolDeities = b.excludeMythic ? DEITIES.filter((d) => d.rarity !== 'mythic') : DEITIES;
+  const poolDeities = [...basePoolDeities].sort((a, bItem) => {
+    const aFeat = b.id === 'featured' && a.id === state.featuredTarget ? 1 : 0;
+    const bFeat = b.id === 'featured' && bItem.id === state.featuredTarget ? 1 : 0;
+    if (aFeat !== bFeat) return bFeat - aFeat;
+    return (RARITY[bItem.rarity]?.order || 0) - (RARITY[a.rarity]?.order || 0);
+  });
   const activeRelic = isRelic && relicList.length ? relicList[relicIdx % relicList.length] : null;
   const bgUrl = activeRelic && assets['splash_' + activeRelic.id]
     ? assets['splash_' + activeRelic.id]
