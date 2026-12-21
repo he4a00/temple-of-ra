@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { DEITIES, DEITY_MAP, ELEMENTS, QUESTS, STAGES } from '../../data/gameData';
 import { LABYRINTH_WEEKLY_MILESTONES, OSIRIS_SKILL_NODES } from '../../data/labyrinthData';
 import { state, calcSekhem } from '../../core/state';
+import { hasAnyLoginClaimable, shouldAutoPopupLogin } from '../../core/login';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../audio/sound';
 import { elementIcon, sekhemIcon } from '../../ui/icons';
@@ -32,6 +33,27 @@ export default function SanctuaryScreen() {
     (n) => !unlockedStars.has(n.id) && (n.requires || []).every((r) => unlockedStars.has(r)) && (lab.essence || 0) >= n.cost
   );
   const hasLabAlert = hasClaimableWeekly || hasUnlockableStar;
+  const hasLoginReward = hasAnyLoginClaimable();
+
+  useEffect(() => {
+    const checkAutoPopup = () => {
+      const hub = document.getElementById('screen-hub');
+      if (hub && hub.classList.contains('active') && shouldAutoPopupLogin()) {
+        window.__raOpenLoginModal?.();
+      }
+    };
+    const timer = setTimeout(checkAutoPopup, 450);
+    const hubEl = document.getElementById('screen-hub');
+    let obs = null;
+    if (hubEl && typeof MutationObserver !== 'undefined') {
+      obs = new MutationObserver(() => checkAutoPopup());
+      obs.observe(hubEl, { attributes: true, attributeFilter: ['class'] });
+    }
+    return () => {
+      clearTimeout(timer);
+      obs?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const scr = document.getElementById('screen-hub');
@@ -69,6 +91,16 @@ export default function SanctuaryScreen() {
           <div className="cur-pill cur-amber" title="Solar Amber (160 = 1 Royal Ankh Seal)"><img src={assets.ico_amber} className="cur-img" alt="" /><span>{(state.solarAmber || 0).toLocaleString()}</span></div>
           <div className="cur-pill" title="Royal Ankh Seals"><img src={assets.ico_ankh} className="cur-img" alt="" /><span>{state.ankh.toLocaleString()}</span></div>
           <div className="cur-pill" title="Solar Essence (EXP for Netjer & Weapons)"><img src={assets.ico_dust} className="cur-img" alt="" /><span>{state.dust.toLocaleString()}</span></div>
+          <button
+            type="button"
+            className={`nav-chip dl-trigger-btn ${hasLoginReward ? 'has-alert' : ''}`}
+            title="Daily Blessings of Ra (7-Day Login Rewards)"
+            onClick={() => { sfx.cardSelect(); window.__raOpenLoginModal?.(); }}
+          >
+            <img src={assets.ico_amber} className="cur-img sm" alt="" />
+            <span>Blessings</span>
+            {hasLoginReward && <i className="dl-dot" />}
+          </button>
           <AccountBadge />
           <button type="button" className="nav-chip icon-chip" title="Inspect Art (Hide UI)" onClick={(e) => { e.stopPropagation(); sfx.cardSelect(); setCleanView(true); }}>
             <svg className="ra-ico ui-ico eye" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">

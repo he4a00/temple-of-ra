@@ -7876,3 +7876,270 @@ button:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2p
   object-fit: contain !important;
   mix-blend-mode: screen !important;
 }
+
+
+/* ============================================================================
+   DAILY BLESSINGS OF RA — 7-DAY LOGIN BONUS MODAL
+   ============================================================================ */
+.dl-trigger-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px !important;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f6d57a;
+  border-color: rgba(201, 154, 66, 0.48) !important;
+}
+.dl-trigger-btn.has-alert {
+  box-shadow: 0 0 14px rgba(242, 196, 90, 0.28);
+}
+.dl-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff6b4a;
+  box-shadow: 0 0 8px #ff6b4a;
+}
+.dl-overlay {
+  z-index: 9500 !important;
+}
+.dl-modal {
+  width: min(940px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: linear-gradient(165deg, #16110b, #0c0906);
+  border: 1px solid rgba(201, 154, 66, 0.45);
+  border-radius: 14px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+}
+.dl-hero {
+  position: relative;
+  min-height: 195px;
+  background-size: cover;
+  background-position: center 22%;
+  display: flex;
+  align-items: flex-end;
+  padding: 20px 26px;
+  border-bottom: 1px solid rgba(201, 154, 66, 0.28);
+}
+.dl-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(10, 7, 5, 0.94) 0%, rgba(10, 7, 5, 0.72) 55%, rgba(10, 7, 5, 0.35) 100%),
+              linear-gradient(180deg, rgba(10, 7, 5, 0.25) 0%, rgba(10, 7, 5, 0.92) 100%);
+}
+.dl-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 154, 66, 0.4);
+  background: rgba(12, 9, 6, 0.82);
+  color: #f4ebd8;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dl-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 620px;
+}
+.dl-title {
+  font-size: 28px;
+  margin: 4px 0 6px;
+  color: #f6d57a;
+}
+.dl-sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--ivory-soft);
+  line-height: 1.45;
+}
+.dl-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dl-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  border: 1px solid rgba(201, 154, 66, 0.3);
+  background: rgba(14, 10, 7, 0.84);
+  color: var(--ivory-dim);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dl-tab.is-active {
+  color: #f6d57a;
+  border-color: rgba(242, 196, 90, 0.75);
+  background: rgba(201, 154, 66, 0.16);
+}
+.dl-body {
+  padding: 20px 24px 22px;
+}
+.dl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.dl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  text-align: left;
+  background: linear-gradient(155deg, rgba(24, 18, 12, 0.92), rgba(13, 10, 7, 0.96));
+  border: 1px solid rgba(201, 154, 66, 0.25);
+  border-radius: 10px;
+  color: #f4ebd8;
+  cursor: default;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.dl-card.is-grand {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, rgba(46, 32, 14, 0.94), rgba(16, 11, 7, 0.98));
+  border-color: rgba(242, 196, 90, 0.55);
+}
+.dl-card.is-claimed {
+  opacity: 0.62;
+}
+.dl-card.is-today {
+  cursor: pointer;
+  border-color: #f6d57a;
+  box-shadow: 0 0 20px rgba(242, 196, 90, 0.24), inset 0 0 16px rgba(242, 196, 90, 0.08);
+}
+.dl-card.is-today:hover {
+  transform: translateY(-2px);
+}
+.dl-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dl-day-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #c99a42;
+}
+.dl-status-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.dl-status-pill.is-ready {
+  color: #16110b;
+  background: #f6d57a;
+}
+.dl-status-pill.is-done {
+  color: #5eead4;
+  background: rgba(45, 212, 191, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+}
+.dl-card-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+.dl-rew-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.dl-rew-ico {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.dl-rew-item strong {
+  display: block;
+  font-size: 14.5px;
+  color: #f6d57a;
+  line-height: 1.15;
+}
+.dl-rew-item small {
+  display: block;
+  font-size: 11px;
+  color: var(--ivory-dim);
+}
+.dl-sel-thumbs {
+  display: flex;
+  gap: 6px;
+}
+.dl-sel-thumbs img {
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+  object-fit: contain;
+  background: #0d0a07;
+  border: 1px solid rgba(242, 196, 90, 0.5);
+}
+.dl-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(201, 154, 66, 0.2);
+}
+.dl-hint {
+  font-size: 12.5px;
+  color: var(--ivory-soft);
+}
+.dl-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.dl-sel-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  background: linear-gradient(155deg, rgba(28, 20, 12, 0.95), rgba(12, 9, 6, 0.98));
+  border: 1px solid rgba(242, 196, 90, 0.45);
+  border-radius: 10px;
+  color: #f4ebd8;
+  text-align: left;
+  cursor: pointer;
+}
+.dl-sel-card img {
+  width: 86px;
+  height: 110px;
+  object-fit: contain;
+  background: #0d0a07;
+  border-radius: 8px;
+  border: 1px solid rgba(201, 154, 66, 0.35);
+  flex-shrink: 0;
+}
+.dl-sel-meta strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: #f6d57a;
+}
+.dl-sel-meta small {
+  display: block;
+  font-size: 12px;
+  color: var(--ivory-dim);
+  margin-top: 3px;
+}
+@media (max-width: 720px) {
+  .dl-grid, .dl-selector-grid { grid-template-columns: 1fr; }
+}

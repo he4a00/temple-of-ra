@@ -16,6 +16,7 @@ import SummonScreen from './screens/SummonScreen';
 import BattleScreen from './screens/BattleScreen';
 import { CloudSyncManager } from './CloudSync';
 import GlobalRewardModal from './ui/GlobalRewardModal';
+import DailyLoginModal from './ui/DailyLoginModal';
 
 let shellInjected = false;
 let hasBooted = false;
@@ -70,6 +71,7 @@ function GameShell() {
   return (
     <>
       <CloudSyncManager />
+      <DailyLoginModal />
       <GlobalRewardModal />
       <div ref={hostRef} className="next-game-host" style={{ width: '100%', height: '100%' }} />
       {portals.hub ? createPortal(<SanctuaryScreen />, portals.hub) : null}
