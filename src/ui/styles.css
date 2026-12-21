@@ -8849,3 +8849,98 @@ small .el-ico.is-custom-el {
   gap: 4px !important;
   white-space: nowrap !important;
 }
+
+
+/* ============================================================================
+   REDESIGNED NETJER ROSTER ROWS — Large Portrait, Clean Meta, Sekhem Chip Right
+   ============================================================================ */
+.deity-row {
+  position: relative;
+  gap: 12px !important;
+  padding: 9px 12px 9px 9px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(201, 154, 66, 0.22) !important;
+  background: linear-gradient(100deg, rgba(26, 19, 12, 0.92), rgba(13, 10, 7, 0.88)) !important;
+  overflow: hidden;
+}
+.deity-row::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 8px; bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: rgba(201, 154, 66, 0.3);
+}
+.deity-row.r-mythic::before { background: #ff8a5b; }
+.deity-row.r-legendary::before { background: #f6d57a; }
+.deity-row.r-epic::before { background: #c084fc; }
+.deity-row.r-rare::before { background: #5eead4; }
+.deity-row.selected {
+  border-color: #f6d57a !important;
+  background: linear-gradient(100deg, rgba(70, 50, 24, 0.95), rgba(26, 19, 12, 0.95)) !important;
+  box-shadow: 0 0 18px rgba(242, 196, 90, 0.18);
+}
+.deity-row > img {
+  width: 58px !important;
+  height: 58px !important;
+  border-radius: 9px !important;
+  object-fit: cover !important;
+  object-position: center 14% !important;
+  border: 1px solid rgba(201, 154, 66, 0.55) !important;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+.deity-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.deity-row .roster-row-name {
+  font-family: var(--font-display);
+  font-size: 15.5px !important;
+  font-weight: 700;
+  color: #f6e7c6;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.deity-row .roster-row-sub {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 11.5px !important;
+  color: var(--ivory-dim);
+  white-space: nowrap;
+}
+.deity-row .roster-row-sub .el-ico.is-custom-el {
+  width: 16px !important;
+  height: 16px !important;
+}
+.rrs-dot {
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: rgba(201, 154, 66, 0.6);
+  display: inline-block;
+}
+.deity-row-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.deity-row .roster-row-sekhem {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px !important;
+  font-weight: 800;
+  color: #f6d57a !important;
+  background: rgba(201, 154, 66, 0.12);
+  border: 1px solid rgba(201, 154, 66, 0.4);
+}

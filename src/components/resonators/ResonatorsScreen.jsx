@@ -117,19 +117,23 @@ export default function ResonatorsScreen() {
               return (
                 <div
                   key={d.id}
-                  className={`deity-row ${selectedId === d.id ? 'selected' : ''} ${o ? '' : 'locked'}`}
+                  className={`deity-row r-${d.rarity} ${selectedId === d.id ? 'selected' : ''} ${o ? '' : 'locked'}`}
                   onClick={() => handleSelectDeity(d.id)}
                 >
                   <img src={assets['card_' + d.id]} alt={d.name} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="roster-row-name">{d.name}</div>
+                  <div className="deity-row-body">
+                    <div className="roster-row-name">{d.name.split(',')[0]}</div>
                     <div className="roster-row-sub">
-                      <span style={{ color: dEl.color }}><SvgIcon html={elementIcon(d.element, 12)} /></span>{' '}
-                      {dEl.label} • {o ? `Lv.${o.lvl}${o.insight ? ` I${o.insight}` : ''}` : 'Locked'}
+                      <SvgIcon html={elementIcon(d.element, 12)} />
+                      <span style={{ color: dEl.color }}>{dEl.label}</span>
+                      <i className="rrs-dot" />
+                      <span>{o ? `Lv.${o.lvl}${o.insight ? ` I${o.insight}` : ''}` : 'Locked'}</span>
                     </div>
-                    {o ? <div className="roster-row-sekhem"><SvgIcon html={sekhemIcon(11)} /> {sek.toLocaleString()}</div> : null}
                   </div>
-                  {hasDupe ? <span className="dupe-pip" title={`${o.dups} Duplicate Cartouche(s) ready to feed`}>+{o.dups}</span> : null}
+                  <div className="deity-row-end">
+                    {o ? <div className="roster-row-sekhem"><SvgIcon html={sekhemIcon(11)} /> {sek.toLocaleString()}</div> : null}
+                    {hasDupe ? <span className="dupe-pip" title={`${o.dups} Duplicate Cartouche(s) ready to feed`}>+{o.dups}</span> : null}
+                  </div>
                 </div>
               );
             })}
