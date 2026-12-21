@@ -8230,3 +8230,30 @@ small .el-ico.is-custom-el {
   max-height: 88vh !important;
   overflow-y: auto !important;
 }
+
+
+/* Fix Squad Picker Modal (.sq-pick-card) — Crisp 16px Inline Element Icon & Scrollable Grid */
+.sq-pick-card .el-ico.is-custom-el,
+.sq-pick-sub .el-ico.is-custom-el {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin-right: 4px !important;
+  vertical-align: -3px !important;
+  box-shadow: none !important;
+}
+.sq-pick-sub {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+}
+#squadPickerGrid {
+  max-height: 62vh !important;
+  overflow-y: auto !important;
+  padding-right: 4px;
+}
