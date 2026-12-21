@@ -11,6 +11,16 @@ export function freshState() {
     ankh: 6,
     dust: 200,
     scarabDust: 15,
+    stamina: 180,
+    lastStaminaAt: Date.now(),
+    crypts: {
+      activeTab: 'trials',
+      selectedCrypt: 'sun_king',
+      selectedTier: 1,
+      attune: { sun_king: 'horus', abyss: 'duat' },
+      sweepUnlocked: { sun_king: 0, abyss: 0 },
+      pendingLoot: null,
+    },
     favoriteDeity: 'medjay',
     deities: {
       medjay: { lvl: 1, stars: 1, dups: 0, pyramidTier: 0, insight: 0, weapon: null, scroll: null, canopics: { imsety: null, hapi: null, duamutef: null, qebehsenuef: null } },
@@ -37,6 +47,7 @@ export function freshState() {
     trialProgress: { sah: 0, sopdet: 0, meskhetiu: 0 },
     selectedConstellation: 'sah',
     selectedTrialFloor: 1,
+    labyrinth: { activeRun: null, essence: 0, unlockedDiff: 1, runsCleared: 0, bestScore: 0, skillTree: [], weekly: { weekKey: '', points: 0, claimed: [] } },
     claimedQuests: [],
     claimedMilestones: [],
     seenStories: [],
@@ -107,6 +118,18 @@ export function loadState() {
         if (typeof s.dups !== 'number') s.dups = 0;
       });
       if (typeof state.solarAmber !== 'number') state.solarAmber = 640;
+      if (typeof state.stamina !== 'number') state.stamina = 180;
+      if (typeof state.lastStaminaAt !== 'number') state.lastStaminaAt = Date.now();
+      if (!state.crypts || typeof state.crypts !== 'object') {
+        state.crypts = {
+          activeTab: 'trials',
+          selectedCrypt: 'sun_king',
+          selectedTier: 1,
+          attune: { sun_king: 'horus', abyss: 'duat' },
+          sweepUnlocked: { sun_king: 0, abyss: 0 },
+          pendingLoot: null,
+        };
+      }
       if (!state.trialProgress || typeof state.trialProgress !== 'object') {
         state.trialProgress = { sah: parsed.trialFloor || 0, sopdet: 0, meskhetiu: 0 };
       } else {
@@ -118,6 +141,24 @@ export function loadState() {
       }
       if (!['sah', 'sopdet', 'meskhetiu'].includes(state.selectedConstellation)) {
         state.selectedConstellation = 'sah';
+      }
+      if (!state.labyrinth || typeof state.labyrinth !== 'object') {
+        state.labyrinth = { activeRun: null, essence: 0, unlockedDiff: 1, runsCleared: 0, bestScore: 0, skillTree: [], weekly: { weekKey: '', points: 0, claimed: [] } };
+      } else {
+        const w = state.labyrinth.weekly;
+        state.labyrinth = {
+          activeRun: state.labyrinth.activeRun || null,
+          essence: state.labyrinth.essence || 0,
+          unlockedDiff: Math.max(1, state.labyrinth.unlockedDiff || 1),
+          runsCleared: state.labyrinth.runsCleared || 0,
+          bestScore: state.labyrinth.bestScore || 0,
+          skillTree: Array.isArray(state.labyrinth.skillTree) ? state.labyrinth.skillTree : [],
+          weekly: {
+            weekKey: typeof w?.weekKey === 'string' ? w.weekKey : '',
+            points: typeof w?.points === 'number' ? w.points : 0,
+            claimed: Array.isArray(w?.claimed) ? w.claimed : [],
+          },
+        };
       }
       state.squad = (state.squad || []).filter(id => state.deities[id]).slice(0, 4);
       if (!state.squad.length) state.squad = [Object.keys(state.deities)[0]];

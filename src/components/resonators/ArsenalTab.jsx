@@ -852,6 +852,13 @@ export default function ArsenalTab({
               >
                 Auto-Equip
               </button>
+              <button
+                type="button"
+                className="hsr-pill-btn"
+                onClick={() => window.__raBridge?.openCryptForSet?.(targetSetObj ? targetSetObj.id : 'horus')}
+              >
+                Farm Crypt →
+              </button>
             </>
           )}
           <div className="sekhem-crest compact" id="sekhemBadge">

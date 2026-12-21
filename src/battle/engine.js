@@ -2,6 +2,9 @@ import { DEITY_MAP, ELEMENTS, STAGE_MAP } from '../data/gameData.js';
 import { STORY_GUESTS } from '../data/storyData.js';
 import { COMBAT_BALANCE, TRIAL_FLOORS, CONSTELLATION_FLOORS } from '../data/balance.js';
 import { state, calcDeityStats, saveState, getActiveResonances, grantCanopicDrop } from '../core/state.js';
+import { computeLabyrinthMods, getDifficultySpec } from '../core/labyrinth.js';
+import { PATRON_PATHS } from '../data/labyrinthData.js';
+import { CRYPT_MAP, getCryptTier } from '../data/cryptData.js';
 import { sfx } from '../audio/sound.js';
 import { getSkillChoreography, getEnemyChoreography, drawProjectile, drawImpactEffect, drawStatusAuras, getProjectilePos } from './choreography.js';
 import {
@@ -14,6 +17,84 @@ import {
   drawUnitStatusOverlays,
 } from './vfx.js';
 
+export const ELEMENTAL_REACTIONS = [
+  {
+    id: 'solar_flare',
+    name: 'SOLAR FLARE',
+    triggerEl: 'sun',
+    reqStatuses: ['burn'],
+    reqLabel: 'Burn',
+    col: '#fb923c',
+    col2: '#fff4c2',
+    pct: 0.45,
+    splash: false,
+    consumeBurn: true,
+    desc: 'Detonates Burn for +45% bonus Sun DMG and consumes 1T Burn.',
+  },
+  {
+    id: 'scalding_mist',
+    name: 'SCALDING MIST',
+    triggerEl: 'nile',
+    reqStatuses: ['burn'],
+    reqLabel: 'Burn',
+    col: '#5eead4',
+    col2: '#f0f9ff',
+    pct: 0.30,
+    splash: false,
+    applyWeaken: 2,
+    desc: 'Deals +30% bonus Nile DMG and inflicts Weaken (2T).',
+  },
+  {
+    id: 'soul_fracture',
+    name: 'SOUL FRACTURE',
+    triggerEl: 'duat',
+    reqStatuses: ['armor_break', 'weaken'],
+    reqLabel: 'Armor Break / Weaken',
+    col: '#a855f7',
+    col2: '#fde68a',
+    pct: 0.35,
+    splash: false,
+    applyCurse: 2,
+    bonusBreak: 1,
+    desc: 'Deals +35% bonus Duat DMG, inflicts Curse (2T) & +1 Break.',
+  },
+  {
+    id: 'eclipse_meltdown',
+    name: 'ECLIPSE MELTDOWN',
+    triggerEl: 'flame',
+    reqStatuses: ['curse'],
+    reqLabel: 'Curse',
+    col: '#f43f5e',
+    col2: '#d8b4fe',
+    pct: 0.40,
+    splash: true,
+    desc: 'Deals +40% bonus Flame DMG and splashes 50% DMG to all other foes.',
+  },
+];
+
+export const STATUS_META = {
+  burn:        { label: 'Burn',        col: '#fb923c', desc: 'Takes Flame DoT each round. Triggers Solar Flare (Sun) or Scalding Mist (Nile).' },
+  curse:       { label: 'Curse',       col: '#c084fc', desc: 'Takes +20% DMG. Triggers Eclipse Meltdown when struck by Flame.' },
+  armor_break: { label: 'Armor Break', col: '#f5d073', desc: 'Takes increased DMG. Triggers Soul Fracture when struck by Duat.' },
+  weaken:      { label: 'Weaken',      col: '#5eead4', desc: 'Outgoing DMG reduced. Triggers Soul Fracture when struck by Duat.' },
+  stun:        { label: 'Stunned',     col: '#72d4e8', desc: 'Cannot act on their next turn.' },
+  vulnerable:  { label: 'Vulnerable',  col: '#fb7185', desc: 'Interrupted! Takes +35% bonus DMG from all attacks.' },
+  regen:       { label: 'Regen',       col: '#6bd69c', desc: 'Restores HP at the start of each round.' },
+  atk_up:      { label: 'ATK Up',      col: '#f2c45a', desc: 'Deals +25% bonus Attack DMG.' },
+  crit_up:     { label: 'Crit Up',     col: '#ffe59e', desc: 'Gains +20% Critical Rate.' },
+  bleed:       { label: 'Bleed',       col: '#f87171', desc: 'Takes damage over time each round.' },
+};
+
+export function getPendingReaction(attackerEl, enemy) {
+  if (!enemy || !enemy.alive || !enemy.statuses) return null;
+  for (const r of ELEMENTAL_REACTIONS) {
+    if (r.triggerEl === attackerEl && r.reqStatuses.some((st) => (enemy.statuses[st] || 0) > 0)) {
+      return r;
+    }
+  }
+  return null;
+}
+
 export class CardBattleEngine {
   constructor(canvas, imgMap, callbacks) {
     this.canvas = canvas;
@@ -24,8 +105,15 @@ export class CardBattleEngine {
     this.W = 960;
     this.H = 520;
     this.stage = null;
-    this.mode = 'normal'; // 'normal' | 'hard' | 'trial'
+    this.mode = 'normal'; // 'normal' | 'hard' | 'trial' | 'labyrinth' | 'crypt'
     this.trialData = null;
+    this.cryptData = null;
+    this.cryptLaw = null;
+    this.labyrinthNode = null;
+    this.labMods = null;
+    this.labResonance = null;
+    this.labNextUltBonus = false;
+    this.labRank3Buff = false;
     this.waves = [];
     this.waveIdx = 0;
     this.round = 1;
@@ -59,6 +147,8 @@ export class CardBattleEngine {
     }));
     this.shake = 0;
     this.sunFlash = 0;
+    this.bloomAlpha = 0;
+    this.bloomCol = '#f5d073';
     this.hitStop = 0;
     this.focusDim = 0;
     this.targetFocusDim = 0;
@@ -101,35 +191,55 @@ export class CardBattleEngine {
     if (hasScarab) atk = Math.round(atk * 1.10);
     const activeSets = st.activeSets || [];
     const hasSet4 = (sid) => activeSets.some(s => s.id === sid && s.count >= 4);
+    const lm = this.labMods;
+    if (lm) {
+      hp = Math.round(hp * (1 + (lm.hpPct || 0)));
+      atk = Math.round(atk * (1 + (lm.atkPct || 0)));
+    }
     let startShield = (id === 'medjay' && st.sigActive) ? Math.round(hp * 0.30) : 0;
     if (hasSet4('giza')) startShield += Math.round(hp * 0.20);
+    if (lm && lm.startShieldPct > 0) startShield += Math.round(hp * lm.startShieldPct * (1 + (lm.shieldPowerPct || 0)));
+    const startHpRatio = lm && this.labyrinthRun?.allyHp && typeof this.labyrinthRun.allyHp[id] === 'number'
+      ? this.labyrinthRun.allyHp[id]
+      : 1;
+    const entryHp = lm ? Math.max(1, Math.round(hp * startHpRatio * (lm.entryHpMult || 1))) : hp;
     return {
       id, d, o, idx: slotIdx,
       isGuest: !!guestSpec,
-      hp, maxHp: hp, displayHp: hp, shield: startShield,
+      hp: startHpRatio <= 0 ? 0 : entryHp, maxHp: hp, displayHp: startHpRatio <= 0 ? 0 : entryHp, shield: startShield,
       atk,
       def: st.def || 90,
-      crit: st.crit + resMods.critAdd,
-      critDmg: st.critDmg || 1.55,
-      elemDmg: st.elemDmg || 0,
+      crit: st.crit + resMods.critAdd + (lm?.critAdd || 0),
+      critDmg: (st.critDmg || 1.55) + (lm?.critDmgAdd || 0),
+      elemDmg: (st.elemDmg || 0) + (lm?.elemDmgAdd || 0),
       breakEff: st.breakEff || 0,
       effPotency: st.effPotency || 0,
       activeSets,
       critMoxieUsed: false,
       ultMult: st.ultMult + resMods.ultMult,
       sigActive: st.sigActive,
-      moxie: Math.min(5, st.startMoxie),
+      moxie: Math.min(5, st.startMoxie + (lm?.startMoxie || 0)),
       statuses: {},
       sandShieldUsed: false,
-      alive: true, lunge: 0, dashX: 0, dashY: 0, hitFlash: 0, deathFade: 0,
+      alive: startHpRatio > 0, lunge: 0, dashX: 0, dashY: 0, hitFlash: 0, deathFade: 0,
       report: { dmg: 0, heal: 0, taken: 0 },
     };
   }
 
   buildEnemyList(rawList, slideIn = false) {
     const isHard = this.mode === 'hard';
-    const hpM = this.mode === 'trial' ? (this.trialData.hpM || 1) : (isHard ? COMBAT_BALANCE.hardModeHpMult : 1);
-    const atkM = this.mode === 'trial' ? (this.trialData.atkM || 1) : (isHard ? COMBAT_BALANCE.hardModeAtkMult : 1);
+    const labDiff = this.mode === 'labyrinth' ? getDifficultySpec(this.labyrinthRun?.difficulty || 1) : null;
+    const cryptTier = this.mode === 'crypt' ? getCryptTier(this.cryptData?.tier || 1) : null;
+    const hpM = this.mode === 'crypt'
+      ? (cryptTier.hpMult || 1)
+      : this.mode === 'labyrinth'
+      ? (labDiff.hpMult || 1)
+      : (this.mode === 'trial' ? (this.trialData.hpM || 1) : (isHard ? COMBAT_BALANCE.hardModeHpMult : 1));
+    const atkM = this.mode === 'crypt'
+      ? (cryptTier.atkMult || 1)
+      : this.mode === 'labyrinth'
+      ? (labDiff.atkMult || 1) * (this.labMods?.enemyAtkMult || 1)
+      : (this.mode === 'trial' ? (this.trialData.atkM || 1) : (isHard ? COMBAT_BALANCE.hardModeAtkMult : 1));
     const startShPct = this.mode === 'trial' ? (this.trialData.startShield || 0) : 0;
 
     return rawList.map((e, i) => {
@@ -155,8 +265,57 @@ export class CardBattleEngine {
   start(stageId, opts = {}) {
     this.mode = opts.mode || 'normal';
     this.trialData = null;
+    this.cryptData = null;
+    this.cryptLaw = null;
+    this.labyrinthNode = null;
+    this.labyrinthRun = null;
+    this.labMods = null;
+    this.labResonance = null;
+    this.labNextUltBonus = false;
+    this.labRank3Buff = false;
 
-    if (this.mode === 'trial') {
+    if (this.mode === 'crypt') {
+      const crypt = CRYPT_MAP[opts.cryptId] || CRYPT_MAP.sun_king;
+      const tierSpec = getCryptTier(opts.tier || 1);
+      this.cryptData = { cryptId: crypt.id, tier: tierSpec.tier, roman: tierSpec.roman, name: crypt.name };
+      this.cryptLaw = crypt.lawId;
+      this.stage = {
+        id: `CRYPT-${tierSpec.roman}`,
+        title: `${crypt.name} ${tierSpec.roman}`,
+        gold: tierSpec.gold,
+        dust: tierSpec.dust,
+        ankh: 0,
+        scarab: 0,
+        isBoss: true,
+        waves: [crypt.enemies],
+        enemies: crypt.enemies,
+      };
+    } else if (this.mode === 'labyrinth') {
+      const node = opts.labyrinthNode;
+      const run = opts.labyrinthRun;
+      this.labyrinthNode = node;
+      this.labyrinthRun = run;
+      this.labMods = computeLabyrinthMods(run);
+      if (this.labMods.resonance.tier >= 3) {
+        this.labResonance = {
+          ...this.labMods.resonance,
+          charge: Math.min(100, 45 + (this.labMods.startResCharge || 0)),
+          maxCharge: 100,
+        };
+      }
+      const enc = node?.encounter || { title: 'Duat Gate', enemies: [{ type: 'scarab', name: 'Duat Scarab', el: 'duat', hp: 520, atk: 84 }] };
+      this.stage = {
+        id: `LAB-${node?.id || '0'}`,
+        title: enc.title || 'Duat Chamber',
+        gold: 0,
+        dust: 0,
+        ankh: 0,
+        scarab: 0,
+        isBoss: node?.type === 'boss' || node?.type === 'elite',
+        waves: enc.waves || [enc.enemies],
+        enemies: enc.enemies,
+      };
+    } else if (this.mode === 'trial') {
       const constKey = opts.constellation && CONSTELLATION_FLOORS[opts.constellation] ? opts.constellation : 'sah';
       this.trialConstellation = constKey;
       const pool = CONSTELLATION_FLOORS[constKey] || TRIAL_FLOORS;
@@ -221,6 +380,11 @@ export class CardBattleEngine {
     const frontline = squad.slice(0, 3);
     this.allies = frontline.map((id, i) => this.makeAllyUnit(id, i, hasRa, hasScarab, resMods, guestMap[id] || null));
     this.reserve = squad[3] ? { id: squad[3], hasRa, hasScarab, resMods, guestSpec: guestMap[squad[3]] || null } : null;
+    if (this.labMods && this.allies.every(a => !a.alive) && this.allies[0]) {
+      this.allies[0].alive = true;
+      this.allies[0].hp = Math.max(1, Math.round(this.allies[0].maxHp * 0.25));
+    }
+    this.apMax = 3 + (this.labMods?.bonusAp || 0);
     if (guestToast && this.cb.onToast) setTimeout(() => this.cb.onToast(guestToast), 260);
 
     this.enemies = this.buildEnemyList(this.waves[0]);
@@ -242,9 +406,11 @@ export class CardBattleEngine {
     const wMult = e.statuses.weaken > 0 ? COMBAT_BALANCE.weakenMult : 1;
     const p2Mult = e.phase2 ? 1.18 : 1;
     if (e.isBoss && e.moxie >= e.maxMoxie) {
+      e.chargingUlt = true;
       const dmg = Math.round(e.atk * 1.45 * wMult * p2Mult);
-      return { type: 'aoe', dmg, isUlt: true, label: `ULT ${dmg}` };
+      return { type: 'aoe', dmg, isUlt: true, charging: true, label: `CHARGING ULT ${dmg}` };
     }
+    e.chargingUlt = false;
     if (e.isBoss && this.round % 2 === 0) {
       const dmg = Math.round(e.atk * 0.95 * wMult * p2Mult);
       return { type: 'aoe', dmg, label: `AOE ${dmg}` };
@@ -256,7 +422,15 @@ export class CardBattleEngine {
   beginRound() {
     this.phase = 'planning';
     this.apLeft = this.apMax;
-    this.shufflesLeft = COMBAT_BALANCE.shufflePerRound;
+    this.shufflesLeft = COMBAT_BALANCE.shufflePerRound + (this.labMods?.bonusShuffle || 0);
+    this.labRank3Buff = false;
+    if (this.labMods?.healTurnPct > 0 && this.round > 1) {
+      this.allies.filter(a => a.alive).forEach(al => {
+        const amt = Math.round(al.maxHp * this.labMods.healTurnPct);
+        if (amt > 0 && al.hp < al.maxHp) this.healAlly(al, al, amt);
+      });
+    }
+    if (this.labResonance) this.addResonanceCharge(this.round === 1 ? 0 : 10);
     this.queue = [];
     this.resolvingIdx = -1;
     this.dealStamp++;
@@ -292,6 +466,7 @@ export class CardBattleEngine {
     }
 
     this.resolveAutoMerges(false);
+    sfx.cardDeal?.();
     this.cb.onUpdateUI();
     if (this.autoMode && this.phase === 'planning') {
       clearTimeout(this._autoTimer);
@@ -401,8 +576,10 @@ export class CardBattleEngine {
           if (grantMoxie) {
             state.stats.merges++;
             const al = this.allies.find(x => x.id === a.deityId && x.alive);
-            const bonus = state.squad.some(id => state.deities[id]?.scroll === 'scr_scarab') ? 2 : 1;
+            const bonus = (state.squad.some(id => state.deities[id]?.scroll === 'scr_scarab') ? 2 : 1) + (this.labMods?.mergeMoxie || 0);
             if (al) al.moxie = Math.min(5, al.moxie + bonus);
+            if (this.labResonance) this.addResonanceCharge(18);
+            if (this.labMods?.mergeBolt) this.fireCurioMergeBolt(al || this.allies.find(x => x.alive));
             sfx.cardMerge();
             this.cb.onToast(`MERGED ★${a.star} ${a.name}  •  +${bonus} Moxie`);
           }
@@ -1019,17 +1196,35 @@ export class CardBattleEngine {
       this.targetZoom = 1.05;
     }
 
-    // Precompute exact per-target combat outcome (8-Stat Engine + Canopic Sets)
+    // Precompute exact per-target combat outcome (8-Stat Engine + Canopic Sets + Duat Labyrinth)
     const hasSet4 = (sid) => (actor.activeSets || []).some(s => s.id === sid && s.count >= 4);
-    const atkBuffMult = (actor.statuses.atk_up > 0 ? 1.25 : 1.0) * (hasSet4('giza') && actor.shield > 0 ? 1.20 : 1.0);
+    const khnumTier9Atk = (this.labResonance?.pathId === 'khnum' && this.labResonance.tier >= 9 && actor.shield > 0) ? 1.28 : 1.0;
+    const atkBuffMult = (actor.statuses.atk_up > 0 ? 1.25 : 1.0) * (hasSet4('giza') && actor.shield > 0 ? 1.20 : 1.0) * khnumTier9Atk;
     const critBuffAdd = actor.statuses.crit_up > 0 ? 0.20 : 0;
     const elemMult = 1 + (actor.elemDmg || 0);
+    let labCardMult = 1.0;
+    if (this.labMods) {
+      if (card.isUlt) {
+        labCardMult *= 1 + (this.labMods.ultDmgPct || 0) + (this.labNextUltBonus ? 0.50 : 0);
+        this.labNextUltBonus = false;
+      } else {
+        if (rank >= 2) labCardMult *= 1 + (this.labMods.mergeDmgPct || 0);
+        if (rank === 3) labCardMult *= 1 + (this.labMods.rank3DmgPct || 0) + (this.labRank3Buff ? 0.45 : 0);
+      }
+    }
+    if (this.labResonance) {
+      this.addResonanceCharge(12);
+      if (card.isUlt && this.labResonance.pathId === 'anubis' && this.labResonance.tier >= 9) {
+        this.addResonanceCharge(25);
+      }
+    }
 
     const plans = targets.map(e => {
       const isWeak = ELEMENTS[actor.d.element].beats === e.el;
-      let dmg = actor.atk * atkBuffMult * mult * chainMult * elemMult * (isWeak ? COMBAT_BALANCE.weakDmgMult : 1.0);
+      let dmg = actor.atk * atkBuffMult * mult * chainMult * elemMult * labCardMult * (isWeak ? COMBAT_BALANCE.weakDmgMult : 1.0);
       if (e.statuses.armor_break > 0) dmg *= COMBAT_BALANCE.armorBreakMult;
       if (e.statuses.curse > 0) dmg *= 1.20;
+      if (e.statuses.vulnerable > 0) dmg *= 1.35;
       if (e.broken) dmg *= COMBAT_BALANCE.staggerDmgMult;
       if (card.cardId === 'horus_1' && e.statuses.armor_break > 0) dmg *= 1.30;
 
@@ -1037,6 +1232,7 @@ export class CardBattleEngine {
       let applyEclipseBurn = false;
       if (isCrit) {
         let cm = actor.critDmg || (actor.id === 'horus' ? 1.85 : 1.55);
+        if (this.cryptLaw === 'sun_king' && actor.shield > 0) cm += 0.25;
         if (actor.id === 'bastet' && card.isUlt && actor.sigActive) cm += 0.25;
         if (actor.o.scroll === 'scr_eclipse') {
           const sl = state.scrolls.scr_eclipse?.lvl || 1;
@@ -1097,34 +1293,38 @@ export class CardBattleEngine {
             this.pushFloat({ x: aPos.x, y: aPos.y - 126, text: '+1 MOXIE (HORUS)', col: '#f5d073', life: 0.95, size: 10.5, lane: 'tag' });
           }
 
-          // 4 Signature Egyptian Elemental Reactions!
+          // 4 Signature Egyptian Elemental Reactions (shared helper!)
           const aEl = actor.d.element;
-          let react = null;
-          if (aEl === 'sun' && e.statuses.burn > 0) {
-            e.statuses.burn = Math.max(0, e.statuses.burn - 1);
-            if (e.statuses.burn <= 0) delete e.statuses.burn;
-            react = { name: 'SOLAR FLARE!', pct: 0.45, col: '#fb923c', col2: '#fff4c2', splash: false };
-          } else if (aEl === 'nile' && e.statuses.burn > 0) {
-            e.statuses.weaken = Math.max(e.statuses.weaken || 0, 2);
-            react = { name: 'SCALDING MIST!', pct: 0.30, col: '#5eead4', col2: '#f0f9ff', splash: false };
-          } else if (aEl === 'duat' && (e.statuses.armor_break > 0 || e.statuses.weaken > 0)) {
-            e.statuses.curse = Math.max(e.statuses.curse || 0, 2);
-            e.breakVal = Math.min(e.breakMax, e.breakVal + 1);
-            react = { name: 'SOUL FRACTURE!', pct: 0.35, col: '#a855f7', col2: '#fde68a', splash: false };
-          } else if (aEl === 'flame' && e.statuses.curse > 0) {
-            react = { name: 'ECLIPSE MELTDOWN!', pct: 0.40, col: '#f43f5e', col2: '#d8b4fe', splash: true };
-          }
+          const react = getPendingReaction(aEl, e);
           if (react && e.hp > 0) {
-            const rDmg = Math.max(18, Math.round(pl.totalDmg * react.pct * (1 + (actor.effPotency || 0) * 0.4)));
+            if (react.consumeBurn) {
+              e.statuses.burn = Math.max(0, e.statuses.burn - 1);
+              if (e.statuses.burn <= 0) delete e.statuses.burn;
+            }
+            if (react.applyWeaken) e.statuses.weaken = Math.max(e.statuses.weaken || 0, react.applyWeaken);
+            if (react.applyCurse) e.statuses.curse = Math.max(e.statuses.curse || 0, react.applyCurse);
+            if (react.bonusBreak) e.breakVal = Math.min(e.breakMax, e.breakVal + react.bonusBreak);
+
+            const reactBonus = 1 + (this.labMods?.reactionDmgPct || 0) + (this.labResonance?.pathId === 'sekhmet' && this.labResonance.tier >= 6 ? 0.60 : 0) + (this.cryptLaw === 'abyss' ? 0.40 : 0);
+            const rDmg = Math.max(18, Math.round(pl.totalDmg * react.pct * (1 + (actor.effPotency || 0) * 0.4) * reactBonus));
             e.hp = Math.max(0, e.hp - rDmg);
             actor.report.dmg += rDmg;
-            this.spawnProjectile({ visual: 'reaction_burst', x0: pos.x, y0: pos.y - 44, x1: pos.x, y1: pos.y - 44, durMs: 520, col: react.col, col2: react.col2 });
-            this.pushFloat({ x: pos.x, y: pos.y - 118, text: `✦ ${react.name} +${rDmg}`, col: react.col2, life: 1.15, size: 11.5, lane: 'tag' });
-            this.cb.onToast(`${react.name} — Elemental Reaction!`);
+            if (this.labResonance?.pathId === 'sekhmet' && this.labResonance.tier >= 6) {
+              e.statuses.armor_break = Math.max(e.statuses.armor_break || 0, 2);
+            }
+            this.spawnProjectile({ visual: 'reaction_burst', x0: pos.x, y0: pos.y - 44, x1: pos.x, y1: pos.y - 44, durMs: 560, col: react.col, col2: react.col2 });
+            this.effects.push({ kind: 'wave', x: pos.x, y: pos.y - 18, r: 108, col: react.col, life: 0.48, maxLife: 0.48 });
+            this.dust(pos.x, pos.y - 42, react.col2, 18, 165);
+            this.pushFloat({ x: pos.x, y: pos.y - 118, text: `✦ ${react.name}! +${rDmg}`, col: react.col2, life: 1.2, size: 12, lane: 'tag' });
+            this.cb.onToast(`${react.name}! — Elemental Reaction`);
             sfx.reactionBurst();
-            this.shake = Math.max(this.shake, 9);
-            if (react.splash) {
-              const sDmg = Math.round(rDmg * 0.5);
+            this.hitStop = Math.max(this.hitStop, 0.055);
+            this.sunFlash = Math.max(this.sunFlash, 0.22);
+            this.bloomAlpha = Math.max(this.bloomAlpha || 0, 0.28);
+            this.bloomCol = react.col;
+            this.shake = Math.max(this.shake, 11);
+            if (react.splash || (this.labResonance?.pathId === 'sekhmet' && this.labResonance.tier >= 9)) {
+              const sDmg = Math.round(rDmg * 0.45);
               this.enemies.filter(o => o.alive && o !== e).forEach(o => {
                 o.hp = Math.max(0, o.hp - sDmg);
                 const op = this.enemyPos(o.idx);
@@ -1152,8 +1352,23 @@ export class CardBattleEngine {
                 this.dust(pos.x, pos.y - 40, '#99f6e4', 24, 175);
                 sfx.staggerBreak();
 
-                // Element-Specific Weakness Break Bonus (scaled by actor.breakEff)
-                const bScale = 1 + (actor.breakEff || 0);
+                // Tactical Boss Charge Interrupt -> Vulnerable (+35% DMG taken)!
+                if (e.chargingUlt && e.hp > 0) {
+                  e.chargingUlt = false;
+                  e.moxie = 0;
+                  e.statuses.vulnerable = 2;
+                  e.intent = this.computeEnemyIntent(e);
+                  sfx.bossInterrupt?.();
+                  this.bloomAlpha = 0.34;
+                  this.bloomCol = '#fb7185';
+                  this.shake = Math.max(this.shake, 14);
+                  this.effects.push({ kind: 'wave', x: pos.x, y: pos.y - 24, r: 124, col: '#fb7185', life: 0.55, maxLife: 0.55 });
+                  this.pushFloat({ x: pos.x, y: pos.y - 152, text: 'INTERRUPTED! VULNERABLE +35%', col: '#ffe4e6', life: 1.45, size: 12, lane: 'tag' });
+                  this.cb.onToast(`✦ ${e.name} INTERRUPTED — Vulnerable +35% DMG!`);
+                }
+
+                // Element-Specific Weakness Break Bonus (scaled by actor.breakEff + Crypt Abyss Law)
+                const bScale = (1 + (actor.breakEff || 0)) * (this.cryptLaw === 'abyss' ? 1.30 : 1.0);
                 const brkBurst = Math.round(actor.atk * (hasSet4('duat') ? 1.1 : 0.55) * bScale);
                 if (aEl === 'sun') {
                   e.hp = Math.max(0, e.hp - brkBurst);
@@ -1288,10 +1503,145 @@ export class CardBattleEngine {
       this.hitStop = Math.max(0.045, COMBAT_BALANCE.hitStopMs / 1000);
       this.shake = Math.max(this.shake, card.isUlt ? 12 : (rank === 3 ? 8 : (hadCrit ? 6 : 4.5)));
     }
+    if (card.isUlt && this.labMods?.doubleUlt && this.enemies.some(e => e.alive)) {
+      await this.wait(220);
+      this.enemies.filter(e => e.alive).forEach(e => {
+        const echo = Math.max(10, Math.round(actor.atk * mult * 0.75));
+        e.hp = Math.max(0, e.hp - echo);
+        actor.report.dmg += echo;
+        const tp = this.enemyPos(e.idx);
+        this.pushFloat({ x: tp.x, y: tp.y - 96, text: `ECHO ${echo}`, col: '#d8b4fe', life: 0.95, size: 15, lane: 'dmg' });
+        if (e.hp <= 0) this.onEnemyKilled(e);
+      });
+      this.cb.onToast('Eye of Apophis — Ultimate Echo!');
+    }
     if (rank === 3 && !card.isUlt) {
       this.targetZoom = 1.0;
     }
     this.targetFocusDim = 0;
+  }
+
+  addResonanceCharge(baseAmt) {
+    if (!this.labResonance || baseAmt <= 0) return;
+    const gain = Math.round(baseAmt * (this.labMods?.resChargeMult || 1));
+    this.labResonance.charge = Math.min(this.labResonance.maxCharge, this.labResonance.charge + gain);
+  }
+
+  fireCurioMergeBolt(caster) {
+    const alive = this.enemies.filter(e => e.alive);
+    if (!caster || !alive.length) return;
+    const target = alive[Math.floor(Math.random() * alive.length)];
+    const dmg = Math.max(15, Math.round(caster.atk * 0.75));
+    target.hp = Math.max(0, target.hp - dmg);
+    caster.report.dmg += dmg;
+    const aPos = this.allyPos(caster.idx);
+    const tPos = this.enemyPos(target.idx);
+    this.spawnProjectile({ visual: 'solar_lance', x0: aPos.x + 24, y0: aPos.y - 60, x1: tPos.x, y1: tPos.y - 48, arc: 16, durMs: 260, rank: 1 });
+    this.pushFloat({ x: tPos.x, y: tPos.y - 88, text: `REED ${dmg}`, col: '#f2c45a', life: 0.9, size: 14, lane: 'dmg' });
+    if (target.hp <= 0) this.onEnemyKilled(target);
+  }
+
+  async castResonance() {
+    if (this.phase !== 'planning' || !this.labResonance || this.labResonance.charge < 100) return false;
+    const res = this.labResonance;
+    const path = PATRON_PATHS[res.pathId];
+    if (!path) return false;
+    res.charge = 0;
+    this.phase = 'resolving';
+    this.sunFlash = 0.42;
+    this.bloomAlpha = 0.36;
+    this.bloomCol = path.color || '#f2c45a';
+    this.shake = 12;
+    sfx.pathResonance ? sfx.pathResonance() : sfx.ult?.();
+    const livingAllies = this.allies.filter(a => a.alive);
+    const livingEnemies = this.enemies.filter(e => e.alive);
+    const avgAtk = livingAllies.length ? livingAllies.reduce((s, a) => s + a.atk, 0) / livingAllies.length : 120;
+
+    this.cb.onCastBanner?.({
+      actorName: path.name,
+      skillName: path.resonanceName,
+      star: 3,
+      isUlt: true,
+      element: res.pathId === 'sekhmet' ? 'flame' : res.pathId === 'anubis' ? 'duat' : res.pathId === 'khnum' ? 'nile' : 'sun',
+      isEnemy: false,
+    });
+    if (state.cutscenesOn && this.cb.onResonanceCutin) {
+      this.cb.onResonanceCutin(path, res.tier);
+      await this.wait(650);
+    }
+    this.cb.onToast(`✦ ${path.name}: ${path.resonanceName}!`);
+    await this.wait(320);
+
+    if (res.pathId === 'ra') {
+      const casts = res.tier >= 9 ? 2 : 1;
+      for (let c = 0; c < casts; c++) {
+        const mult = c === 0 ? (res.tier >= 6 ? 3.2 : 2.5) : 1.75;
+        let killedAny = false;
+        this.enemies.filter(e => e.alive).forEach(e => {
+          const dmg = Math.round(avgAtk * mult);
+          e.hp = Math.max(0, e.hp - dmg);
+          e.hitFlash = 0.2;
+          const tp = this.enemyPos(e.idx);
+          this.effects.push({ kind: 'sunbeam', x: tp.x, y: tp.y, w: 68, life: 0.45, maxLife: 0.45 });
+          this.pushFloat({ x: tp.x, y: tp.y - 82, text: `${dmg}!`, col: '#f2c45a', life: 1.0, size: 22, lane: 'dmg' });
+          if (e.hp <= 0) { killedAny = true; this.onEnemyKilled(e); }
+        });
+        if (killedAny && res.tier >= 6) res.charge = Math.min(100, res.charge + 35);
+        if (c === 0 && casts > 1) await this.wait(280);
+      }
+    } else if (res.pathId === 'thoth') {
+      this.hand.forEach(c => { if (!c.isUlt && c.star < 3) c.star++; });
+      if (res.tier >= 6) this.apLeft += 1;
+      if (res.tier >= 9) this.labRank3Buff = true;
+      const r3Count = this.hand.filter(c => c.star === 3).length;
+      const dmg = Math.round(avgAtk * (1.2 + r3Count * 0.55));
+      livingEnemies.forEach(e => {
+        e.hp = Math.max(0, e.hp - dmg);
+        const tp = this.enemyPos(e.idx);
+        this.pushFloat({ x: tp.x, y: tp.y - 82, text: `${dmg}`, col: '#72d4e8', life: 1.0, size: 19, lane: 'dmg' });
+        if (e.hp <= 0) this.onEnemyKilled(e);
+      });
+    } else if (res.pathId === 'anubis') {
+      livingAllies.forEach(a => { a.moxie = Math.min(5, a.moxie + 2); });
+      if (res.tier >= 6) this.labNextUltBonus = true;
+      livingEnemies.forEach(e => {
+        const exec = e.hp / Math.max(1, e.maxHp) <= 0.20;
+        const dmg = exec ? e.hp : Math.round(avgAtk * 2.1);
+        e.hp = Math.max(0, e.hp - dmg);
+        const tp = this.enemyPos(e.idx);
+        this.pushFloat({ x: tp.x, y: tp.y - 86, text: exec ? 'EXECUTED!' : `${dmg}`, col: '#b48cff', life: 1.05, size: 20, lane: 'dmg' });
+        if (e.hp <= 0) this.onEnemyKilled(e);
+      });
+    } else if (res.pathId === 'sekhmet') {
+      const dmg = Math.round(avgAtk * (res.tier >= 6 ? 2.6 : 1.9));
+      livingEnemies.forEach(e => {
+        e.statuses.burn = Math.max(e.statuses.burn || 0, 2);
+        e.statuses.curse = Math.max(e.statuses.curse || 0, 2);
+        if (res.tier >= 6) e.statuses.armor_break = Math.max(e.statuses.armor_break || 0, 2);
+        e.hp = Math.max(0, e.hp - dmg);
+        const tp = this.enemyPos(e.idx);
+        this.spawnProjectile({ visual: 'reaction_burst', x0: tp.x, y0: tp.y - 44, x1: tp.x, y1: tp.y - 44, durMs: 480, col: '#f0704a', col2: '#fde68a' });
+        this.pushFloat({ x: tp.x, y: tp.y - 84, text: `BLAST ${dmg}`, col: '#f0704a', life: 1.05, size: 19, lane: 'dmg' });
+        if (e.hp <= 0) this.onEnemyKilled(e);
+      });
+    } else if (res.pathId === 'khnum') {
+      const shMult = 1 + (this.labMods?.shieldPowerPct || 0);
+      livingAllies.forEach(a => {
+        a.shield += Math.round(a.maxHp * 0.45 * shMult);
+        delete a.statuses.burn; delete a.statuses.curse; delete a.statuses.weaken; delete a.statuses.armor_break;
+        const ap = this.allyPos(a.idx);
+        this.effects.push({ kind: 'wave', x: ap.x, y: ap.y, r: 82, col: '#6bd69c', life: 0.5, maxLife: 0.5 });
+        this.pushFloat({ x: ap.x, y: ap.y - 96, text: 'BULWARK!', col: '#6bd69c', life: 1.0, size: 12, lane: 'tag' });
+      });
+    }
+
+    await this.wait(280);
+    const ended = await this.checkWaveOrEnd();
+    if (!ended) {
+      this.phase = 'planning';
+      this.cb.onUpdateUI();
+    }
+    return true;
   }
 
   onEnemyKilled(e) {
@@ -1302,6 +1652,13 @@ export class CardBattleEngine {
     this.shake = Math.max(this.shake, e.isBoss ? 11 : 4);
     const anubis = this.allies.find(a => a.alive && a.id === 'anubis');
     if (anubis) anubis.moxie = Math.min(5, anubis.moxie + 1);
+    if (this.labMods?.killMoxie > 0) {
+      const first = this.allies.find(a => a.alive);
+      if (first) first.moxie = Math.min(5, first.moxie + this.labMods.killMoxie);
+    }
+    if (this.labResonance?.pathId === 'ra' && this.labResonance.tier >= 6) {
+      this.labResonance.charge = Math.min(100, this.labResonance.charge + 18);
+    }
   }
 
   healAlly(healer, target, amount) {
@@ -1321,6 +1678,17 @@ export class CardBattleEngine {
     if (ally.shield > 0) {
       const abs = Math.min(ally.shield, dmg);
       ally.shield -= abs; dmg -= abs;
+      const counterPct = (this.labMods?.counterPct || 0) + (this.labResonance?.pathId === 'khnum' && this.labResonance.tier >= 6 ? 1.50 : 0) + (this.cryptLaw === 'sun_king' ? 0.40 : 0);
+      if (counterPct > 0) {
+        const atkEnemy = this.enemies.find(e => e.alive);
+        if (atkEnemy) {
+          const cDmg = Math.max(12, Math.round(ally.atk * counterPct));
+          atkEnemy.hp = Math.max(0, atkEnemy.hp - cDmg);
+          const ep = this.enemyPos(atkEnemy.idx);
+          this.pushFloat({ x: ep.x, y: ep.y - 78, text: `COUNTER ${cDmg}`, col: '#6bd69c', life: 0.9, size: 13, lane: 'dmg' });
+          if (atkEnemy.hp <= 0) this.onEnemyKilled(atkEnemy);
+        }
+      }
     }
     ally.hp = Math.max(0, ally.hp - dmg);
     ally.hitFlash = 0.16;
@@ -1391,6 +1759,34 @@ export class CardBattleEngine {
     }
     let stars = 0;
     let rewards = null;
+
+    if (this.mode === 'crypt') {
+      if (enemiesDead) {
+        state.stats.wins++;
+        saveState();
+        sfx.victory();
+      }
+      this.cb.onFinish({
+        won: enemiesDead, stars: enemiesDead ? 3 : 0, rounds: this.round, anyDied: this.anyDied,
+        rewards: null, allies: this.allies, stage: this.stage, mode: 'crypt',
+        cryptData: this.cryptData,
+      });
+      return true;
+    }
+
+    if (this.mode === 'labyrinth') {
+      if (enemiesDead) {
+        state.stats.wins++;
+        saveState();
+        sfx.victory();
+      }
+      this.cb.onFinish({
+        won: enemiesDead, stars: enemiesDead ? 3 : 0, rounds: this.round, anyDied: this.anyDied,
+        rewards: null, allies: this.allies, stage: this.stage, mode: 'labyrinth',
+        labyrinthNode: this.labyrinthNode,
+      });
+      return true;
+    }
 
     if (enemiesDead) {
       stars = 1 + (!this.anyDied ? 1 : 0) + (this.round <= 10 ? 1 : 0);
@@ -1494,15 +1890,43 @@ export class CardBattleEngine {
     return bestIdx;
   }
 
+  hitTestAlly(ev) {
+    const r = this.canvas.getBoundingClientRect();
+    const mx = (ev.clientX - r.left) * (this.W / Math.max(1, r.width));
+    const my = (ev.clientY - r.top) * (this.H / Math.max(1, r.height));
+    let bestIdx = -1, bestScore = Infinity;
+    this.allies.forEach((a, i) => {
+      if (!a.alive) return;
+      const p = this.allyPos(i);
+      const h = a.id === 'ra' ? 158 : 138;
+      if (Math.abs(mx - p.x) <= 58 && my >= p.y - h - 22 && my <= p.y + 30) {
+        const score = Math.hypot(mx - p.x, my - (p.y - h * 0.45));
+        if (score < bestScore) { bestScore = score; bestIdx = i; }
+      }
+    });
+    return bestIdx;
+  }
+
   handleCanvasHover(ev) {
     if (this.phase !== 'planning') {
       this.hoveredEnemyIdx = -1;
       this.canvas.style.cursor = 'default';
+      this.cb.onHoverUnit?.(null);
       return;
     }
     const idx = this.hitTestEnemy(ev);
     this.hoveredEnemyIdx = idx;
     this.canvas.style.cursor = idx >= 0 ? 'pointer' : 'default';
+    if (idx >= 0 && this.enemies[idx]?.alive) {
+      this.cb.onHoverUnit?.({ kind: 'enemy', unit: this.enemies[idx], x: ev.clientX, y: ev.clientY });
+      return;
+    }
+    const aIdx = this.hitTestAlly(ev);
+    if (aIdx >= 0 && this.allies[aIdx]?.alive) {
+      this.cb.onHoverUnit?.({ kind: 'ally', unit: this.allies[aIdx], x: ev.clientX, y: ev.clientY });
+      return;
+    }
+    this.cb.onHoverUnit?.(null);
   }
 
   handleCanvasClick(ev) {
@@ -1532,6 +1956,7 @@ export class CardBattleEngine {
     this.focusDim += (this.targetFocusDim - this.focusDim) * Math.min(1, dt * 9);
     this.shake = Math.max(0, this.shake - dt * 26);
     this.sunFlash = Math.max(0, this.sunFlash - dt * 1.4);
+    if (this.bloomAlpha > 0) this.bloomAlpha = Math.max(0, this.bloomAlpha - dt * 1.15);
     this.crimsonPulse = Math.max(0, (this.crimsonPulse || 0) - dt * 1.15);
 
     const stepUnitDash = (u) => {
@@ -1844,6 +2269,17 @@ export class CardBattleEngine {
         ctx.lineWidth = isDanger ? 1.8 : 1.2;
         ctx.beginPath(); ctx.roundRect(p.x - tw / 2, iy - 12, tw, 22, 4); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fbf3e0'; ctx.textAlign = 'center'; ctx.fillText(txt, p.x, iy + 4);
+        if (e.chargingUlt && this.phase === 'planning') {
+          const warnTxt = 'BREAK TO INTERRUPT';
+          ctx.font = '800 9px "Plus Jakarta Sans", sans-serif';
+          const ww = ctx.measureText(warnTxt).width + 12;
+          ctx.fillStyle = `rgba(190, 18, 60, ${0.72 + 0.25 * pulse})`;
+          ctx.strokeStyle = '#fecdd3';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(p.x - ww / 2, iy + 13, ww, 15, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff1f2';
+          ctx.fillText(warnTxt, p.x, iy + 23.5);
+        }
 
         // Live Estimated Damage, Weakness, BREAK & LETHAL Preview when hovering an attack card
         if (hov && hov.type === 'attack' && (isHovAoe || (isHovSingle && isSelected))) {
@@ -1851,16 +2287,18 @@ export class CardBattleEngine {
           if (actor) {
             const mult = hov.isUlt ? hov.tmpl.mult * actor.ultMult : hov.tmpl.mult[hov.star - 1];
             const isWeak = ELEMENTS[actor.d.element].beats === e.el;
-            let est = actor.atk * mult * (isWeak ? COMBAT_BALANCE.weakDmgMult : 1.0);
-            if (e.statuses.armor_break > 0) est *= COMBAT_BALANCE.armorBreakMult;
-            if (e.broken) est *= COMBAT_BALANCE.staggerDmgMult;
-            est = Math.round(est);
+            const est = Math.round(
+              actor.atk * mult * (isWeak ? COMBAT_BALANCE.weakDmgMult : 1.0)
+              * (e.statuses.armor_break > 0 ? COMBAT_BALANCE.armorBreakMult : 1.0)
+              * (e.statuses.vulnerable > 0 ? 1.35 : 1.0)
+              * (e.broken ? COMBAT_BALANCE.staggerDmgMult : 1.0)
+            );
             const willLethal = est >= (e.hp + e.shield);
             const breakGain = isWeak ? (hov.isUlt ? COMBAT_BALANCE.breakPerUltWeakHit : COMBAT_BALANCE.breakPerWeakHit) : 0;
             const willBreak = !e.broken && isWeak && (e.breakVal + breakGain >= e.breakMax);
             const tags = [`~${est}`];
             if (willLethal) tags.push('LETHAL');
-            else if (willBreak) tags.push('BREAK!');
+            else if (willBreak) tags.push(e.chargingUlt ? 'INTERRUPT!' : 'BREAK!');
             else if (isWeak) tags.push('WEAK +30%');
             const pTxt = tags.join(' • ');
             ctx.font = '800 10.5px "Plus Jakarta Sans", sans-serif';
@@ -1871,6 +2309,21 @@ export class CardBattleEngine {
             ctx.beginPath(); ctx.roundRect(p.x - pw / 2, py - 10, pw, 19, 3); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#fff9ec';
             ctx.fillText(pTxt, p.x, py + 3.5);
+
+            // Live Elemental Reaction Preview Pill stacked cleanly above ~DMG
+            const pendingReact = getPendingReaction(actor.d.element, e);
+            if (pendingReact) {
+              const rTxt = `✦ ${pendingReact.name}`;
+              ctx.font = '800 10px "Plus Jakarta Sans", sans-serif';
+              const rw = ctx.measureText(rTxt).width + 16;
+              const ry = py - 24;
+              ctx.fillStyle = 'rgba(16, 11, 8, 0.96)';
+              ctx.strokeStyle = pendingReact.col;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath(); ctx.roundRect(p.x - rw / 2, ry - 9, rw, 18, 9); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = pendingReact.col2;
+              ctx.fillText(rTxt, p.x, ry + 3.5);
+            }
           }
         }
         ctx.restore();
@@ -1879,6 +2332,17 @@ export class CardBattleEngine {
       this.drawUnitBars(p.x, p.y + 18, e.name, e.hp, e.displayHp, e.maxHp, e.shield, e.moxie, e.maxMoxie, e.el, e.statuses, false, { val: e.breakVal, max: e.breakMax, broken: e.broken });
       drawUnitStatusOverlays(ctx, p.x, p.y - 12, e, this.time || 0);
     });
+
+    if (this.bloomAlpha > 0.01) {
+      ctx.save();
+      const bg = ctx.createRadialGradient(this.W * 0.5, this.H * 0.48, 30, this.W * 0.5, this.H * 0.48, this.W * 0.65);
+      bg.addColorStop(0, 'rgba(0,0,0,0)');
+      bg.addColorStop(1, this.bloomCol || '#f5d073');
+      ctx.globalAlpha = this.bloomAlpha * 0.42;
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, this.W, this.H);
+      ctx.restore();
+    }
 
     // Subtle battlefield focus dim during active skill wind-up & strike
     if (this.focusDim > 0.005) {

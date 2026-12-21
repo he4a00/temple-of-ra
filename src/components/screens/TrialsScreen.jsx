@@ -1,12 +1,17 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { ELEMENTS, DEITY_MAP } from '../../data/gameData';
 import { CONSTELLATION_FLOORS, TRIAL_FLOORS } from '../../data/balance';
-import { state, saveState, calcSquadSekhem, calcStageRecSekhem } from '../../core/state';
+import { CANOPIC_SET_MAP, CANOPIC_SLOT_MAP, STAT_META, fmtStatVal, canopicPieceArtKey } from '../../data/canopics';
+import { STAMINA_CONFIG, CANOPIC_CRYPTS, CRYPT_MAP, CRYPT_TIERS, getCryptTier } from '../../data/cryptData';
+import { state, saveState, calcSquadSekhem, calcStageRecSekhem, toggleLockCanopic, salvageCanopic } from '../../core/state';
+import { syncStamina, getStaminaNextTickSec, refillStaminaWithAmber, setCryptAttunement, selectCryptView, sweepCrypt, clearCryptPendingLoot } from '../../core/crypt';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../audio/sound';
-import { elementIcon, uiIcon, sekhemIcon } from '../../ui/icons';
+import { elementIcon, uiIcon, sekhemIcon, starIcon, lockIcon, salvageIcon } from '../../ui/icons';
 import SvgIcon from '../resonators/SvgIcon';
+import TempleModal from '../ui/TempleModal';
 
 const CONSTELLATIONS = [
   {
@@ -64,6 +69,390 @@ function starPath(cx, cy, outerR, innerR, points = 4) {
 
 export default function TrialsScreen() {
   const { assets, refresh } = useGame();
+  const [refillOpen, setRefillOpen] = useState(false);
+  const [notice, setNotice] = useState(null);
+
+  useEffect(() => {
+    syncStamina();
+  }, []);
+
+  const cryptState = state.crypts || {
+    activeTab: 'trials',
+    selectedCrypt: 'sun_king',
+    selectedTier: 1,
+    attune: { sun_king: 'horus', abyss: 'duat' },
+    sweepUnlocked: { sun_king: 0, abyss: 0 },
+    pendingLoot: null,
+  };
+  const isCrypts = cryptState.activeTab === 'crypts';
+  const curStamina = typeof state.stamina === 'number' ? state.stamina : STAMINA_CONFIG.max;
+  const nextTickMin = Math.ceil(getStaminaNextTickSec() / 60);
+
+  const setMainTab = (tab) => {
+    if (!state.crypts) state.crypts = { ...cryptState };
+    state.crypts.activeTab = tab;
+    saveState();
+    refresh();
+  };
+
+  if (isCrypts) {
+    const activeCrypt = CRYPT_MAP[cryptState.selectedCrypt] || CANOPIC_CRYPTS[0];
+    const activeTier = getCryptTier(cryptState.selectedTier || 1);
+    const attunedSet = cryptState.attune?.[activeCrypt.id] || activeCrypt.sets[0];
+    const sweepMax = cryptState.sweepUnlocked?.[activeCrypt.id] || 0;
+    const canSweep = sweepMax >= activeTier.tier;
+    const sqSek = calcSquadSekhem();
+    const sekRatio = activeTier.recSekhem > 0 ? sqSek / activeTier.recSekhem : 1.5;
+    const sekStatus = sekRatio >= 1.0 ? { cls: 'ready', lbl: 'Ready' } : sekRatio >= 0.72 ? { cls: 'warn', lbl: 'Challenging' } : { cls: 'danger', lbl: 'Dangerous' };
+    const pendingLoot = cryptState.pendingLoot;
+    const lootRelics = pendingLoot
+      ? (pendingLoot.relicUids || []).map((uid) => (state.canopics || []).find((c) => c.uid === uid)).filter(Boolean)
+      : [];
+    const unlockedLootCount = lootRelics.filter((r) => !r.locked).length;
+
+    // Aggregate visual drop-rate bar segments from tier rolls
+    const primaryWeights = activeTier.rolls[0]?.weights || { rare: 0, epic: 0, legendary: 1 };
+    const rarePct = Math.round((primaryWeights.rare || 0) * 100);
+    const epicPct = Math.round((primaryWeights.epic || 0) * 100);
+    const legPct = Math.round((primaryWeights.legendary || 0) * 100);
+
+    const handleEnterCrypt = () => {
+      syncStamina();
+      if (state.stamina < STAMINA_CONFIG.runCost) {
+        setRefillOpen(true);
+        return;
+      }
+      window.__raBridge?.startCryptBattle?.(activeCrypt.id, activeTier.tier);
+    };
+
+    const handleSweep = (count) => {
+      const res = sweepCrypt(activeCrypt.id, activeTier.tier, count);
+      if (!res.ok) {
+        if ((state.stamina || 0) < STAMINA_CONFIG.runCost * count) setRefillOpen(true);
+        else setNotice({ title: 'Quick-Sweep Locked', msg: res.msg });
+        return;
+      }
+      sfx.victory?.();
+      refresh();
+    };
+
+    const handleSalvageUnlocked = () => {
+      lootRelics.filter((r) => !r.locked).forEach((r) => salvageCanopic(r.uid));
+      refresh();
+    };
+
+    return (
+      <div className="crypt-chamber-screen">
+        <div className="crypt-full-bg" style={{ backgroundImage: `url(${assets[activeCrypt.bannerKey]})` }} />
+        <div className="crypt-full-vignette" />
+
+        <div className="crypt-chamber-shell">
+          {/* TOP BAR */}
+          <div className="crypt-top-bar">
+            <div className="trials-top-tabs">
+              <button type="button" className="trials-mode-tab" onClick={() => setMainTab('trials')}>Star Trials</button>
+              <button type="button" className="trials-mode-tab is-active" onClick={() => setMainTab('crypts')}>Canopic Crypts</button>
+            </div>
+            <div className="stamina-pill-bar">
+              <img src={assets.ico_stamina} alt="Solar Stamina" className="stamina-ico" />
+              <div className="stamina-nums">
+                <strong>{curStamina} / {STAMINA_CONFIG.max}</strong>
+                <small>{curStamina < STAMINA_CONFIG.max ? `+1 in ${nextTickMin}m` : 'Full'}</small>
+              </div>
+              <button type="button" className="stamina-plus-btn" onClick={() => setRefillOpen(true)} title="Refill Solar Stamina">+</button>
+            </div>
+          </div>
+
+          {/* ZERO-SCROLL SPLIT-PANE CHAMBER */}
+          <div className="crypt-split-layout">
+            {/* LEFT RAIL: TOMB SWITCHER + TIERS I–V */}
+            <aside className="crypt-left-rail">
+              <div className="crypt-rail-label">Select Tomb</div>
+              <div className="crypt-tomb-switcher">
+                {CANOPIC_CRYPTS.map((c) => {
+                  const selected = c.id === activeCrypt.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`crypt-tomb-btn ${selected ? 'is-selected' : ''}`}
+                      style={{ '--crypt-col': c.accent }}
+                      onClick={() => { selectCryptView(c.id); refresh(); }}
+                    >
+                      <img src={assets[c.bannerKey]} alt="" className="ctb-thumb" />
+                      <div className="ctb-copy">
+                        <strong>{c.name}</strong>
+                        <small>{c.sets.map((s) => CANOPIC_SET_MAP[s]?.short).join(' & ')}</small>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="crypt-rail-label">Difficulty Tier</div>
+              <div className="crypt-tier-rail">
+                {CRYPT_TIERS.map((t) => {
+                  const sel = t.tier === activeTier.tier;
+                  const unlockedSweep = sweepMax >= t.tier;
+                  return (
+                    <button
+                      key={t.tier}
+                      type="button"
+                      className={`crypt-tier-tablet ${sel ? 'is-selected' : ''}`}
+                      onClick={() => { selectCryptView(activeCrypt.id, t.tier); refresh(); }}
+                    >
+                      <span className="ctt-roman">{t.roman}</span>
+                      <div className="ctt-copy">
+                        <strong>{t.name}</strong>
+                        <small>{t.dropSummary}</small>
+                      </div>
+                      {unlockedSweep && <span className="ctt-sweep">SWEEP</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+
+            {/* RIGHT STAGE: OBSIDIAN BRIEFING STELE */}
+            <section className="crypt-briefing-stele" style={{ '--crypt-col': activeCrypt.accent }}>
+              <div className="cbs-head">
+                <div>
+                  <div className="header-kicker">{activeCrypt.subtitle.toUpperCase()} • TIER {activeTier.roman}</div>
+                  <h2 className="display-title cbs-title">{activeCrypt.name}</h2>
+                </div>
+                <div className={`cbs-sekhem is-${sekStatus.cls}`}>
+                  <span><SvgIcon html={sekhemIcon(11)} /> {sqSek.toLocaleString()} / {activeTier.recSekhem.toLocaleString()}</span>
+                  <strong>{sekStatus.lbl}</strong>
+                </div>
+              </div>
+
+              <div className="cbs-law-ribbon">
+                <strong>{activeCrypt.lawName}:</strong> {activeCrypt.lawDesc}
+              </div>
+
+              {/* ATTUNEMENT SEAL (65% RATE-UP) */}
+              <div className="cbs-section">
+                <div className="cbs-sec-head">
+                  <span className="cbs-attune-lbl">
+                    <img src={assets.ico_attune_seal} alt="" />
+                    Attunement Seal — 65% Set Rate-Up
+                  </span>
+                  <small>Click a vessel to attune</small>
+                </div>
+                <div className="crypt-attune-grid">
+                  {activeCrypt.sets.map((sid) => {
+                    const setObj = CANOPIC_SET_MAP[sid];
+                    const isAttuned = attunedSet === sid;
+                    return (
+                      <button
+                        key={sid}
+                        type="button"
+                        className={`crypt-set-card ${isAttuned ? 'is-attuned' : ''}`}
+                        style={{ '--set-col': setObj?.color || '#f2c45a' }}
+                        onClick={() => { setCryptAttunement(activeCrypt.id, sid); refresh(); }}
+                      >
+                        <img src={assets[setObj?.art]} alt={setObj?.name} className="crypt-set-jar" />
+                        <div className="crypt-set-copy">
+                          <div className="crypt-set-top">
+                            <strong>{setObj?.name}</strong>
+                            <span className={`crypt-rate-badge ${isAttuned ? 'is-up' : ''}`}>{isAttuned ? '65% ATTUNED' : '35%'}</span>
+                          </div>
+                          <small>2pc: {setObj?.bonus2}</small>
+                          <small>4pc: {setObj?.bonus4}</small>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* VISUAL SEGMENTED DROP-RATE BAR */}
+              <div className="cbs-section cbs-drop-box">
+                <div className="cbs-sec-head">
+                  <strong>Tier {activeTier.roman} Drop Yield — {activeTier.dropSummary}</strong>
+                  <div className="cbs-bonus-pills">
+                    <span><img src={assets.ico_gold} alt="" />+{activeTier.gold}</span>
+                    <span><img src={assets.ico_dust} alt="" />+{activeTier.dust}</span>
+                  </div>
+                </div>
+                <div className="drop-rate-bar">
+                  {rarePct > 0 && <div className="drb-seg is-rare" style={{ width: `${rarePct}%` }} title={`Rare ${rarePct}%`} />}
+                  {epicPct > 0 && <div className="drb-seg is-epic" style={{ width: `${epicPct}%` }} title={`Epic ${epicPct}%`} />}
+                  {legPct > 0 && <div className="drb-seg is-leg" style={{ width: `${legPct}%` }} title={`Legendary ${legPct}%`} />}
+                </div>
+                <div className="drop-rate-legend">
+                  {rarePct > 0 && <span className="drl-rare"><i /> Rare (3★) {rarePct}%</span>}
+                  {epicPct > 0 && <span className="drl-epic"><i /> Epic (4★) {epicPct}%</span>}
+                  {legPct > 0 && <span className="drl-leg"><i /> Legendary (5★) {legPct}%</span>}
+                  <span className="drl-note">{activeTier.ratesLabel}</span>
+                </div>
+              </div>
+
+              {/* PINNED LAUNCH & SWEEP FOOTER */}
+              <div className="cbs-footer">
+                <span className="crypt-action-hint">
+                  {canSweep
+                    ? `Tier ${activeTier.roman} Quick-Sweep unlocked.`
+                    : `Clear Tier ${activeTier.roman} with 0 deaths to unlock Quick-Sweep.`}
+                </span>
+                <div className="crypt-action-btns">
+                  <button type="button" className="brass-btn" disabled={!canSweep} onClick={() => handleSweep(1)}>
+                    Sweep ×1 ({STAMINA_CONFIG.runCost})
+                  </button>
+                  <button type="button" className="brass-btn" disabled={!canSweep} onClick={() => handleSweep(3)}>
+                    Sweep ×3 ({STAMINA_CONFIG.runCost * 3})
+                  </button>
+                  <button type="button" className="brass-btn gold" onClick={handleEnterCrypt}>
+                    Enter Crypt ({STAMINA_CONFIG.runCost})
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        {/* SARCOPHAGUS LOOT REVEAL MODAL (IN-PLACE LOCK, SALVAGE UNLOCKED & SWEEP AGAIN) */}
+        {pendingLoot && (
+          <div className="lab-overlay" onClick={() => { clearCryptPendingLoot(); refresh(); }}>
+            <div className="crypt-loot-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="lab-modal-banner" style={{ backgroundImage: `url(${assets.crypt_sarcophagus_reveal})` }}>
+                <div className="lab-modal-banner-scrim" />
+                <div className="lab-modal-banner-text is-row">
+                  <div>
+                    <div className="header-kicker">SARCOPHAGUS UNSEALED • {pendingLoot.runs > 1 ? `×${pendingLoot.runs} SWEEP` : 'CRYPT CLEARED'}</div>
+                    <h2 className="display-title lab-draft-title">{pendingLoot.cryptName} {pendingLoot.tierRoman}</h2>
+                  </div>
+                  <div className="crypt-loot-currencies">
+                    <span><img src={assets.ico_gold} alt="" />+{pendingLoot.gold}</span>
+                    <span><img src={assets.ico_dust} alt="" />+{pendingLoot.dust}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="crypt-loot-body">
+                {lootRelics.length === 0 ? (
+                  <p className="modal-copy">All dropped relics have been salvaged into Gold &amp; Dust.</p>
+                ) : (
+                  <div className="crypt-loot-grid">
+                    {lootRelics.map((rel) => {
+                      const setObj = CANOPIC_SET_MAP[rel.setId];
+                      const slotObj = CANOPIC_SLOT_MAP[rel.slot];
+                      const art = assets[canopicPieceArtKey(rel.setId, rel.slot)] || assets[setObj?.art];
+                      const stars = rel.rarity === 'legendary' ? 5 : rel.rarity === 'epic' ? 4 : 3;
+                      return (
+                        <div key={rel.uid} className={`crypt-relic-drop r-${rel.rarity}`}>
+                          <div className="crd-top">
+                            <img src={art} alt="" className="crd-img" />
+                            <div className="crd-head">
+                              <div className="crd-stars">
+                                {Array.from({ length: stars }).map((_, i) => <SvgIcon key={i} html={starIcon(10, true)} />)}
+                              </div>
+                              <strong style={{ color: setObj?.color }}>{setObj?.name}</strong>
+                              <small>{slotObj?.pieceType} • {slotObj?.name}</small>
+                            </div>
+                          </div>
+                          <div className="crd-main">
+                            <span>{STAT_META[rel.mainKey]?.label || rel.mainKey}</span>
+                            <strong>{fmtStatVal(rel.mainKey, rel.mainBase)}</strong>
+                          </div>
+                          <div className="crd-subs">
+                            {(rel.subs || []).map((s, si) => (
+                              <span key={si}>{STAT_META[s.key]?.short || s.key} {fmtStatVal(s.key, s.val)}</span>
+                            ))}
+                          </div>
+                          <div className="crd-actions">
+                            <button
+                              type="button"
+                              className={`crd-btn ${rel.locked ? 'is-locked' : ''}`}
+                              onClick={() => { toggleLockCanopic(rel.uid); refresh(); }}
+                            >
+                              <SvgIcon html={lockIcon(!!rel.locked, 12)} /> {rel.locked ? 'Locked' : 'Lock'}
+                            </button>
+                            <button
+                              type="button"
+                              className="crd-btn is-salvage"
+                              disabled={!!rel.locked}
+                              onClick={() => { salvageCanopic(rel.uid); refresh(); }}
+                            >
+                              <SvgIcon html={salvageIcon(12)} /> Salvage
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="crypt-loot-footer">
+                  <button
+                    type="button"
+                    className="brass-btn danger-btn"
+                    disabled={unlockedLootCount === 0}
+                    onClick={handleSalvageUnlocked}
+                  >
+                    Salvage Unlocked ({unlockedLootCount})
+                  </button>
+                  <div className="crypt-loot-footer-right">
+                    {canSweep && (
+                      <button type="button" className="brass-btn" onClick={() => handleSweep(1)}>
+                        Sweep Again ({STAMINA_CONFIG.runCost})
+                      </button>
+                    )}
+                    <button type="button" className="brass-btn gold" onClick={() => { clearCryptPendingLoot(); refresh(); }}>
+                      Confirm &amp; Collect
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SOLAR STAMINA REFILL MODAL */}
+        <TempleModal
+          open={refillOpen}
+          onClose={() => setRefillOpen(false)}
+          kicker="SOLAR STAMINA"
+          title="Restore Solar Stamina"
+          size="sm"
+          footer={
+            <>
+              <button type="button" className="brass-btn" onClick={() => setRefillOpen(false)}>Cancel</button>
+              <button
+                type="button"
+                className="brass-btn gold"
+                onClick={() => {
+                  const res = refillStaminaWithAmber();
+                  setRefillOpen(false);
+                  if (!res.ok) setNotice({ title: 'Insufficient Solar Amber', msg: res.msg });
+                  else refresh();
+                }}
+              >
+                Refill +{STAMINA_CONFIG.refillAmount} ({STAMINA_CONFIG.refillAmberCost} Amber)
+              </button>
+            </>
+          }
+        >
+          <p className="modal-copy">
+            Current Solar Stamina: <strong>{curStamina} / {STAMINA_CONFIG.max}</strong>.
+            Exchange <strong>{STAMINA_CONFIG.refillAmberCost} Solar Amber</strong> for <strong>+{STAMINA_CONFIG.refillAmount} Solar Stamina</strong>?
+          </p>
+        </TempleModal>
+
+        <TempleModal
+          open={!!notice}
+          onClose={() => setNotice(null)}
+          kicker="CANOPIC CRYPTS"
+          title={notice?.title || 'Notice'}
+          size="sm"
+          footer={<button type="button" className="brass-btn gold" onClick={() => setNotice(null)}>Confirm</button>}
+        >
+          <p className="modal-copy">{notice?.msg}</p>
+        </TempleModal>
+      </div>
+    );
+  }
+
   const activeConstId = CONSTELLATIONS.some((c) => c.id === state.selectedConstellation)
     ? state.selectedConstellation
     : 'sah';
@@ -101,6 +490,10 @@ export default function TrialsScreen() {
     <div className="trials-body">
       <div className="map-header-strip">
         <div>
+          <div className="trials-top-tabs" style={{ marginBottom: 8 }}>
+            <button type="button" className="trials-mode-tab is-active" onClick={() => setMainTab('trials')}>Star Trials</button>
+            <button type="button" className="trials-mode-tab" onClick={() => setMainTab('crypts')}>Canopic Crypts</button>
+          </div>
           <div className="header-kicker">CELESTIAL ASCENSION • {totalCleared}/30 STARS</div>
           <h2 className="section-hero-title">Star Trials</h2>
         </div>

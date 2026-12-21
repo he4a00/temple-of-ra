@@ -9,6 +9,7 @@ import ResonatorsScreen from './resonators/ResonatorsScreen';
 import ExchangeScreen from './screens/ExchangeScreen';
 import DecreesScreen from './screens/DecreesScreen';
 import TrialsScreen from './screens/TrialsScreen';
+import LabyrinthScreen from './screens/LabyrinthScreen';
 import SanctuaryScreen from './screens/SanctuaryScreen';
 import CampaignScreen from './screens/CampaignScreen';
 import SummonScreen from './screens/SummonScreen';
@@ -20,7 +21,7 @@ let hasBooted = false;
 function GameShell() {
   const hostRef = useRef(null);
   const [portals, setPortals] = useState({
-    hub: null, map: null, battle: null, summon: null, roster: null, shop: null, quests: null, trials: null,
+    hub: null, map: null, battle: null, summon: null, roster: null, shop: null, quests: null, trials: null, labyrinth: null,
   });
 
   useEffect(() => {
@@ -35,8 +36,9 @@ function GameShell() {
       window.__raReactShop = true;
       window.__raReactQuests = true;
       window.__raReactTrials = true;
+      window.__raReactLabyrinth = true;
       host.innerHTML = LEGACY_SHELL_HTML;
-      ['screen-hub', 'screen-map', 'screen-battle', 'screen-summon', 'screen-roster', 'screen-shop', 'screen-quests', 'screen-trials']
+      ['screen-hub', 'screen-map', 'screen-battle', 'screen-summon', 'screen-roster', 'screen-shop', 'screen-quests', 'screen-trials', 'screen-labyrinth']
         .forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.innerHTML = '';
@@ -51,6 +53,7 @@ function GameShell() {
       shop: document.getElementById('screen-shop'),
       quests: document.getElementById('screen-quests'),
       trials: document.getElementById('screen-trials'),
+      labyrinth: document.getElementById('screen-labyrinth'),
     });
   }, []);
 
@@ -73,6 +76,7 @@ function GameShell() {
       {portals.shop ? createPortal(<ExchangeScreen />, portals.shop) : null}
       {portals.quests ? createPortal(<DecreesScreen />, portals.quests) : null}
       {portals.trials ? createPortal(<TrialsScreen />, portals.trials) : null}
+      {portals.labyrinth ? createPortal(<LabyrinthScreen />, portals.labyrinth) : null}
     </>
   );
 }

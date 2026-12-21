@@ -1,0 +1,133 @@
+// Canopic Crypts — Dedicated Relic Farming Dungeons, Drop Tables & Tomb Laws
+
+export const STAMINA_CONFIG = {
+  max: 180,
+  runCost: 30,
+  regenSeconds: 360, // +1 Solar Stamina every 6 minutes
+  refillAmount: 60,
+  refillAmberCost: 40,
+};
+
+export const CANOPIC_CRYPTS = [
+  {
+    id: 'sun_king',
+    name: 'Crypt of the Sun-King',
+    subtitle: 'Tomb of Radiance',
+    bannerKey: 'crypt_sun_king',
+    sets: ['giza', 'horus'],
+    lawId: 'sun_king',
+    lawName: 'Tomb Law — Solar Bastion',
+    lawDesc: 'Shielded allies gain +25% Crit DMG and reflect 40% ATK as Sun DMG when struck.',
+    accent: '#f2c45a',
+    enemies: [
+      { type: 'colossus', name: 'Gilded Tomb Warden', el: 'sun', hp: 1120, atk: 108, isBoss: true },
+      { type: 'scarab', name: 'Solar Scarab', el: 'flame', hp: 560, atk: 88 },
+    ],
+  },
+  {
+    id: 'abyss',
+    name: 'Crypt of the Abyss',
+    subtitle: 'Tomb of the Deep',
+    bannerKey: 'crypt_abyss',
+    sets: ['duat', 'nile'],
+    lawId: 'abyss',
+    lawName: 'Tomb Law — Abyssal Catalyst',
+    lawDesc: 'Elemental Reactions deal +40% bonus DMG and Weakness Break bursts deal +30% bonus DMG.',
+    accent: '#72d4e8',
+    enemies: [
+      { type: 'colossus', name: 'Abyssal Sentinel', el: 'duat', hp: 1160, atk: 110, isBoss: true },
+      { type: 'jackal', name: 'Nile Jackal', el: 'nile', hp: 540, atk: 92 },
+    ],
+  },
+];
+
+export const CRYPT_MAP = Object.fromEntries(CANOPIC_CRYPTS.map((c) => [c.id, c]));
+
+export const CRYPT_TIERS = [
+  {
+    tier: 1,
+    roman: 'I',
+    name: 'Outer Antechamber',
+    recSekhem: 1400,
+    hpMult: 0.72,
+    atkMult: 0.75,
+    gold: 180,
+    dust: 90,
+    dropSummary: '1 Canopic Relic',
+    ratesLabel: '75% Rare • 25% Epic',
+    rolls: [{ chance: 1.0, weights: { rare: 0.75, epic: 0.25, legendary: 0 } }],
+  },
+  {
+    tier: 2,
+    roman: 'II',
+    name: 'Sunken Vault',
+    recSekhem: 2800,
+    hpMult: 1.0,
+    atkMult: 0.95,
+    gold: 260,
+    dust: 140,
+    dropSummary: '1 Canopic (+40% 2nd)',
+    ratesLabel: '40% Rare • 52% Epic • 8% Legendary',
+    rolls: [
+      { chance: 1.0, weights: { rare: 0.40, epic: 0.52, legendary: 0.08 } },
+      { chance: 0.40, weights: { rare: 0.40, epic: 0.52, legendary: 0.08 } },
+    ],
+  },
+  {
+    tier: 3,
+    roman: 'III',
+    name: 'Hall of Seals',
+    recSekhem: 4600,
+    hpMult: 1.38,
+    atkMult: 1.18,
+    gold: 360,
+    dust: 200,
+    dropSummary: '1 Epic+ (+50% 2nd)',
+    ratesLabel: '65% Epic • 35% Legendary',
+    rolls: [
+      { chance: 1.0, weights: { rare: 0, epic: 0.65, legendary: 0.35 } },
+      { chance: 0.50, weights: { rare: 0, epic: 0.65, legendary: 0.35 } },
+    ],
+  },
+  {
+    tier: 4,
+    roman: 'IV',
+    name: "Pharaoh's Sarcophagus",
+    recSekhem: 7000,
+    hpMult: 1.85,
+    atkMult: 1.45,
+    gold: 480,
+    dust: 280,
+    dropSummary: '1 Legendary + 1 Epic+',
+    ratesLabel: '1st: 100% Leg • 2nd: 55% Epic / 45% Leg',
+    rolls: [
+      { chance: 1.0, weights: { rare: 0, epic: 0, legendary: 1.0 } },
+      { chance: 1.0, weights: { rare: 0, epic: 0.55, legendary: 0.45 } },
+    ],
+  },
+  {
+    tier: 5,
+    roman: 'V',
+    name: 'Eternal Apex',
+    recSekhem: 9800,
+    hpMult: 2.45,
+    atkMult: 1.78,
+    gold: 650,
+    dust: 380,
+    dropSummary: '2 Legendary (+35% 3rd)',
+    ratesLabel: '100% Legendary (5-Star)',
+    rolls: [
+      { chance: 1.0, weights: { rare: 0, epic: 0, legendary: 1.0 } },
+      { chance: 1.0, weights: { rare: 0, epic: 0, legendary: 1.0 } },
+      { chance: 0.35, weights: { rare: 0, epic: 0, legendary: 1.0 } },
+    ],
+  },
+];
+
+export function getCryptTier(tier) {
+  return CRYPT_TIERS.find((t) => t.tier === tier) || CRYPT_TIERS[0];
+}
+
+export function getCryptForSet(setId) {
+  return CANOPIC_CRYPTS.find((c) => c.sets.includes(setId)) || CANOPIC_CRYPTS[0];
+}

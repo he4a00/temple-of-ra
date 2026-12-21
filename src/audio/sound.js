@@ -341,6 +341,27 @@ class SoundEngine {
       this.tone(f, 0.28, 'sine', 0.034, null, i * 0.045, 2800);
     });
   }
+  bossInterrupt() {
+    this.noiseBurst(0.32, 3400, 0.072);
+    this.tone(110, 0.52, 'sawtooth', 0.075, 48, 0, 720);
+    [587.33, 880, 1174.66, 1567.98].forEach((f, i) => {
+      this.tone(f, 0.34, 'triangle', 0.046, f * 0.99, 0.04 + i * 0.03, 3800);
+    });
+  }
+  pathResonance() {
+    this.noiseBurst(0.38, 2800, 0.055);
+    [220, 329.63, 440, 587.33, 880, 1174.66].forEach((f, i) => {
+      this.tone(f, 0.62, 'triangle', 0.048, f * 1.015, i * 0.055, 3400);
+    });
+  }
+  cardHover() {
+    this.noiseBurst(0.03, 2400, 0.014);
+    this.tone(620, 0.045, 'sine', 0.012, 740, 0, 2200);
+  }
+  cardDeal() {
+    this.noiseBurst(0.055, 2900, 0.022);
+    this.tone(420, 0.07, 'triangle', 0.016, 260, 0, 1800);
+  }
 }
 
 export const sfx = new SoundEngine();

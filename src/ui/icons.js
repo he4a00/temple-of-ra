@@ -366,3 +366,85 @@ export function salvageIcon(size = 12) {
 export function checkIcon(size = 11) {
   return WRAP(size, `<path d="M4.5 12.6l5 5 10-10.4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`, 'ui-ico check-ico');
 }
+
+/**
+ * Custom Egyptian Patron Path Emblems for The Duat Labyrinth
+ */
+export function labyrinthPathIcon(pathId, size = 18) {
+  switch (pathId) {
+    case 'ra':
+      return WRAP(size, `
+        <circle cx="12" cy="12" r="4.6" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M12 2.2v3.1M12 18.7v3.1M2.2 12h3.1M18.7 12h3.1M5.1 5.1l2.2 2.2M16.7 16.7l2.2 2.2M18.9 5.1l-2.2 2.2M7.3 16.7l-2.2 2.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      `, 'lab-path-svg');
+    case 'thoth':
+      return WRAP(size, `
+        <path d="M6 4h11.5a2 2 0 0 1 2 2v12.5a1.5 1.5 0 0 1-1.5 1.5H6.5A2.5 2.5 0 0 1 4 17.5V6a2 2 0 0 1 2-2z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M8.5 9h7M8.5 12.5h5.5M8.5 16h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="17" cy="16" r="1.2" fill="currentColor"/>
+      `, 'lab-path-svg');
+    case 'anubis':
+      return WRAP(size, `
+        <path d="M12 3.5v16.5M8.5 20h7M5.5 7.5h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M5.5 7.5L3.4 13h4.2L5.5 7.5zM18.5 7.5L16.4 13h4.2l-2.1-5.5z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+        <circle cx="12" cy="4.2" r="1.6" fill="currentColor"/>
+      `, 'lab-path-svg');
+    case 'sekhmet':
+      return WRAP(size, `
+        <path d="M12 2.8c2.6 4.2 6.8 6.4 6.8 11.4a6.8 6.8 0 0 1-13.6 0c0-3 1.7-5.6 3.5-7.4-.2 1.9.6 3.1 1.7 3.7.3-2.6.8-5.1 1.6-7.7z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M12 12.2c1.2 1.5 2.4 2.5 2.4 4.2a2.4 2.4 0 0 1-4.8 0c0-1.4 1.1-2.8 2.4-4.2z" fill="currentColor"/>
+      `, 'lab-path-svg');
+    case 'khnum':
+      return WRAP(size, `
+        <path d="M12 2.8l7.5 3.1v6.2c0 4.4-3.1 7.8-7.5 9.4-4.4-1.6-7.5-5-7.5-9.4V5.9L12 2.8z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M12 7.2v9.6M8.2 11h7.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      `, 'lab-path-svg');
+    default:
+      return WRAP(size, `<polygon points="12,3 20,12 12,21 4,12" fill="currentColor"/>`, 'lab-path-svg');
+  }
+}
+
+/**
+ * Custom Egyptian Map Chamber Icons for The Duat Labyrinth
+ */
+export function labyrinthNodeIcon(type, size = 18) {
+  switch (type) {
+    case 'combat':
+      return WRAP(size, `
+        <path d="M5 19l11.5-11.5M14.5 5l4.5 4.5M4.5 14.5l5 5M19 19L7.5 7.5M5 9.5L9.5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      `, 'lab-node-svg');
+    case 'elite':
+      return WRAP(size, `
+        <path d="M4.5 17.5h15l-1.5-9.5-3.8 3.2L12 6.2l-2.2 5-3.8-3.2-1.5 9.5z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="12" cy="4.2" r="1.3" fill="currentColor"/>
+      `, 'lab-node-svg');
+    case 'event':
+      return WRAP(size, `
+        <path d="M12 3.5v17M7.5 20.5h9M5 8.5h14M5 8.5l-2 5h4l-2-5zM19 8.5l-2 5h4l-2-5z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      `, 'lab-node-svg');
+    case 'merchant':
+      return WRAP(size, `
+        <ellipse cx="12" cy="13" rx="5.2" ry="6.2" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M12 6.8v12.4M7 10.5l-2.8-2M17 10.5l2.8-2M6.8 15l-3 1.4M17.2 15l3 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      `, 'lab-node-svg');
+    case 'oasis':
+      return WRAP(size, `
+        <path d="M12 5.2c2.2 3.3 2.9 6.6 0 11.4-2.9-4.8-2.2-8.1 0-11.4z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M12 16.6c-3.8-.5-6.6-2.9-7.4-6.4 3.2.5 5.6 2.1 7.4 6.4zM12 16.6c3.8-.5 6.6-2.9 7.4-6.4-3.2.5-5.6 2.1-7.4 6.4z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+      `, 'lab-node-svg');
+    case 'boss':
+      return WRAP(size, `
+        <path d="M2.8 12s3.7-6 9.2-6 9.2 6 9.2 6-3.7 6-9.2 6-9.2-6-9.2-6z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M12 8.2L13.5 12 12 15.8 10.5 12 12 8.2z" fill="currentColor"/>
+      `, 'lab-node-svg');
+    default:
+      return WRAP(size, `<circle cx="12" cy="12" r="6" fill="currentColor"/>`, 'lab-node-svg');
+  }
+}
+
+export function curioIcon(size = 15) {
+  return WRAP(size, `
+    <polygon points="12,2.5 19.5,7.5 19.5,16.5 12,21.5 4.5,16.5 4.5,7.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <polygon points="12,6.5 15.5,12 12,17.5 8.5,12" fill="currentColor" fill-opacity="0.7"/>
+  `, 'lab-curio-svg');
+}

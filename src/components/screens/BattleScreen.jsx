@@ -2,9 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import TempleModal from '../ui/TempleModal';
+import { useGame } from '../../context/GameContext';
+import { PATRON_PATHS, BLESSING_MAP, CURIO_MAP } from '../../data/labyrinthData';
+import { ASSETS } from '../../data/assets';
+import { computeLabyrinthMods } from '../../core/labyrinth';
 
 export default function BattleScreen({ onMounted }) {
+  const { state } = useGame();
   const [exitOpen, setExitOpen] = useState(false);
+  const [labLoadoutOpen, setLabLoadoutOpen] = useState(false);
+  const activeRun = state?.labyrinth?.activeRun || null;
+  const labMods = activeRun ? computeLabyrinthMods(activeRun) : null;
 
   useEffect(() => {
     onMounted?.();
@@ -29,6 +37,7 @@ export default function BattleScreen({ onMounted }) {
             <div className="round-pill" id="uiRound">STAGE 1-1 • ROUND 1</div>
             <div className="wave-pill" id="uiWave" style={{ display: 'none' }}>WAVE 1/2</div>
             <button type="button" className="nav-chip speed-chip" id="btnSpeed" title="Cycle 1× / 2× / 3× Speed">1× Speed</button>
+            <button type="button" className="nav-chip mini lab-hud-chip" id="btnLabyrinthBuffs" style={{ display: 'none' }} onClick={() => setLabLoadoutOpen(true)}>Duat Buffs</button>
           </div>
           <div className="queue-bar">
             <span id="uiAp" className="ap-label">AP 3/3</span>
@@ -59,10 +68,22 @@ export default function BattleScreen({ onMounted }) {
           <p className="tt-desc" id="ttDesc" />
         </div>
 
+        <div className="unit-hover-tooltip" id="unitHoverTooltip" style={{ display: 'none' }} />
+
         <div className="boss-banner" id="bossBanner">
           <div className="boss-banner-kicker">WARNING • BOSS ENCOUNTER</div>
           <div className="boss-banner-name" id="bossBannerName">APOPHIS, CHAOS SERPENT</div>
         </div>
+
+        <button type="button" className="lab-res-btn has-medallion" id="btnResonance" style={{ display: 'none' }} title="Unleash Patron Path Resonance">
+          <span className="lab-res-ring" id="labResRing" />
+          <img id="labResArt" src={ASSETS.lab_path_ra} alt="" className="lab-res-art" />
+          <span className="lab-res-veil" />
+          <span className="lab-res-inner">
+            <span className="lab-res-pct" id="labResPct">0%</span>
+            <span className="lab-res-name" id="labResName">Resonance</span>
+          </span>
+        </button>
 
         <div className="ult-cutin" id="ultCutin">
           <div className="ult-cutin-bg" id="ultCutinBg" />
@@ -88,6 +109,71 @@ export default function BattleScreen({ onMounted }) {
         </div>
       </div>
 
+      {/* MID-BATTLE LABYRINTH BUFF LOADOUT */}
+      <TempleModal
+        open={labLoadoutOpen}
+        onClose={() => setLabLoadoutOpen(false)}
+        kicker="DUAT LABYRINTH LOADOUT"
+        title={activeRun ? `${PATRON_PATHS[activeRun.patronPath]?.name || 'Patron Path'} • ${activeRun.blessings.length} Blessings` : 'Active Buffs'}
+        size="md"
+        footer={<button type="button" className="brass-btn gold" onClick={() => setLabLoadoutOpen(false)}>Close</button>}
+      >
+        {activeRun ? (
+          <div className="lab-battle-loadout">
+            {labMods && (
+              <div className="lab-loadout-paths">
+                {Object.values(PATRON_PATHS).map((p) => {
+                  const cnt = labMods.pathCounts[p.id] || 0;
+                  return (
+                    <div key={p.id} className={`lab-path-pill ${cnt >= 3 ? 'is-active' : ''}`} style={{ '--path-col': p.color }}>
+                      <span>{p.name.replace('Path of ', '')}</span>
+                      <strong>{cnt}</strong>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div className="lab-loadout-list">
+              {activeRun.blessings.map((entry) => {
+                const b = BLESSING_MAP[entry.id];
+                if (!b) return null;
+                return (
+                  <div key={b.id} className="lab-loadout-row has-thumb">
+                    <img src={ASSETS[`bless_${b.path}_${b.rarity}`] || ASSETS.lab_path_ra} alt="" className="lab-lo-thumb" />
+                    <div className="lab-lo-copy">
+                      <span className="lab-loadout-name" style={{ color: PATRON_PATHS[b.path]?.color || '#f2c45a' }}>
+                        {b.name}{entry.upgraded ? ' +1' : ''}
+                      </span>
+                      <span className="lab-loadout-desc">{entry.upgraded ? b.upgradedDesc : b.desc}</span>
+                    </div>
+                  </div>
+                );
+              })}
+              {activeRun.curios.length > 0 && (
+                <>
+                  <div className="lab-loadout-sub">Curios ({activeRun.curios.length})</div>
+                  {activeRun.curios.map((cid) => {
+                    const c = CURIO_MAP[cid];
+                    if (!c) return null;
+                    return (
+                      <div key={cid} className="lab-loadout-row has-thumb is-curio">
+                        <img src={ASSETS[`curio_${cid}`] || ASSETS.ico_obol} alt="" className="lab-lo-thumb" />
+                        <div className="lab-lo-copy">
+                          <span className="lab-loadout-name">{c.name}</span>
+                          <span className="lab-loadout-desc">{c.desc}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+          </div>
+        ) : (
+          <p className="modal-copy">No active Labyrinth run.</p>
+        )}
+      </TempleModal>
+
       {/* EXIT BATTLE CONFIRMATION MODAL */}
       <TempleModal
         open={exitOpen}
@@ -103,7 +189,7 @@ export default function BattleScreen({ onMounted }) {
         }
       >
         <p className="modal-copy">
-          Any progress in the current battle will be forfeited, and you will return to the Campaign map.
+          Any progress in the current battle will be forfeited, and you will return to the previous map.
         </p>
       </TempleModal>
     </>

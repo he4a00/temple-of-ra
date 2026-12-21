@@ -19,9 +19,12 @@ import { sfx } from '../audio/sound.js';
 import { getBanner, canPull, performSummon, canClaimBeginnerSelector, claimBeginnerSelector } from '../gacha/gacha.js';
 import { getNetjerRevealFx, startNetjerRevealCanvas } from '../gacha/reveals.js';
 import { SummonWarpCutscene } from '../gacha/cutscene.js';
-import { CardBattleEngine } from '../battle/engine.js';
+import { CardBattleEngine, ELEMENTAL_REACTIONS, STATUS_META, getPendingReaction } from '../battle/engine.js';
 import { elementIcon, roleIcon, skillEmblemSvg, uiIcon, obeliskMilestoneIcon, sekhemIcon, insightGemIcon, canopicSlotIcon, statIcon, lockIcon, starIcon, salvageIcon, checkIcon, rarityStarsHtml } from './icons.js';
 
+import { completeLabyrinthCombat } from '../core/labyrinth.js';
+import { PATRON_PATHS } from '../data/labyrinthData.js';
+import { completeCryptBattle, focusCryptForSet } from '../core/crypt.js';
 export function bootApp(ASSETS) {
   window.__raBridge = {
     openScreen: (name) => openScreen(name),
@@ -40,12 +43,27 @@ export function bootApp(ASSETS) {
       openScreen('battle');
       engine.start('trial', { mode: 'trial', floor: floor || 1, constellation });
     },
+    startCryptBattle: (cryptId, tier = 1) => {
+      openScreen('battle');
+      engine.start('crypt', { mode: 'crypt', cryptId, tier });
+    },
+    openCryptForSet: (setId) => {
+      focusCryptForSet(setId);
+      openScreen('trials');
+    },
+    startLabyrinthBattle: (node) => {
+      const run = state.labyrinth?.activeRun;
+      if (!run || !node) return;
+      openScreen('battle');
+      engine.start('labyrinth', { mode: 'labyrinth', labyrinthNode: node, labyrinthRun: run });
+    },
+    castLabyrinthResonance: () => engine.castResonance(),
     replayStoryAct: (actId) => playStoryAct(actId, { force: true }),
     runSummon: (count, opts = {}) => triggerSummon(count, opts),
     retreatBattle: () => {
       engine.autoMode = false;
       clearTimeout(engine._autoTimer);
-      openScreen(engine.mode === 'trial' ? 'trials' : 'map');
+      openScreen(engine.mode === 'trial' || engine.mode === 'crypt' ? 'trials' : engine.mode === 'labyrinth' ? 'labyrinth' : 'map');
     },
     openBannerDetails: () => {
       // Handled by React SummonScreen TempleModal
@@ -204,6 +222,8 @@ export function bootApp(ASSETS) {
   const engine = new CardBattleEngine(battleCanvas, IMG, {
     onUpdateUI: () => renderBattleUI(),
     onCutin: (deity) => showCutin(deity),
+    onResonanceCutin: (path, tier) => showResonanceCutin(path, tier),
+    onHoverUnit: (info) => showUnitHoverTooltip(info),
     onBossWave: (boss) => showBossBanner(boss),
     onCastBanner: (info) => showCastBanner(info),
     onToast: (msg) => showBattleToast(msg),
@@ -212,7 +232,7 @@ export function bootApp(ASSETS) {
   new ResizeObserver(() => engine.resize()).observe(battleCanvas.parentElement);
   battleCanvas.addEventListener('pointerdown', (e) => { if (e.button === 0) engine.handleCanvasClick(e); });
   battleCanvas.addEventListener('pointermove', (e) => engine.handleCanvasHover(e));
-  battleCanvas.addEventListener('pointerleave', () => { engine.hoveredEnemyIdx = -1; battleCanvas.style.cursor = 'default'; });
+  battleCanvas.addEventListener('pointerleave', () => { engine.hoveredEnemyIdx = -1; battleCanvas.style.cursor = 'default'; showUnitHoverTooltip(null); });
   battleCanvas.addEventListener('contextmenu', (e) => { e.preventDefault(); openUnitInspector(); });
 
   function updateAudioBtn() {
@@ -275,6 +295,61 @@ export function bootApp(ASSETS) {
     el._t = setTimeout(() => el.classList.remove('show'), 1150);
   }
 
+  let inspectTab = 'units';
+  function showUnitHoverTooltip(info) {
+    const tip = document.getElementById('unitHoverTooltip');
+    if (!tip) return;
+    if (!info || !info.unit || engine.phase !== 'planning') {
+      tip.style.display = 'none';
+      return;
+    }
+    const u = info.unit;
+    const isEnemy = info.kind === 'enemy';
+    const elKey = isEnemy ? u.el : u.d.element;
+    const el = ELEMENTS[elKey] || ELEMENTS.sun;
+    const name = isEnemy ? u.name : u.d.name;
+    const hpPct = Math.max(0, Math.min(100, Math.round((u.hp / Math.max(1, u.maxHp)) * 100)));
+    const statusEntries = Object.entries(u.statuses || {}).filter(([, v]) => v > 0);
+    const statusHtml = statusEntries.length
+      ? statusEntries.map(([k, v]) => {
+          const m = STATUS_META[k] || { label: k.replace('_', ' '), col: '#f2c45a', desc: '' };
+          return `<div class="uht-st-row"><span class="uht-st-name" style="color:${m.col}">${m.label.toUpperCase()} ${v}T</span><small>${m.desc}</small></div>`;
+        }).join('')
+      : '<div class="uht-clear">No active statuses</div>';
+
+    let intentHtml = '';
+    if (isEnemy && u.intent) {
+      const warn = u.chargingUlt
+        ? `<div class="uht-interrupt">CHARGING ULT — Break or Stun to INTERRUPT & inflict Vulnerable +35%!</div>`
+        : '';
+      intentHtml = `<div class="uht-intent ${u.intent.isUlt ? 'is-ult' : ''}"><span>Next Intent:</span> <strong>${u.intent.label || 'Idle'}</strong></div>${warn}`;
+    }
+
+    tip.innerHTML = `
+      <div class="uht-head">
+        <strong>${name}</strong>
+        <span style="color:${el.color}">${elementIcon(elKey, 12)} ${el.label}</span>
+      </div>
+      <div class="uht-stats">
+        <span>HP ${Math.ceil(u.hp).toLocaleString()} / ${u.maxHp.toLocaleString()} (${hpPct}%)</span>
+        ${u.shield > 0 ? `<span class="uht-shd">+${u.shield.toLocaleString()} SHD</span>` : ''}
+      </div>
+      ${isEnemy
+        ? `<div class="uht-sub">Break Gauge: <b>${u.broken ? 'BROKEN (+35% DMG)' : `${u.breakVal ?? 0} / ${u.breakMax ?? 3}`}</b></div>`
+        : `<div class="uht-sub">Moxie: <b>${u.moxie ?? 0} / 5</b> • ATK: <b>${u.atk.toLocaleString()}</b></div>`}
+      ${intentHtml}
+      <div class="uht-statuses">${statusHtml}</div>
+    `;
+    tip.style.display = 'block';
+    const stageRect = tip.parentElement?.getBoundingClientRect();
+    if (stageRect) {
+      const tx = Math.min(stageRect.width - 282, Math.max(12, info.x - stageRect.left + 16));
+      const ty = Math.min(stageRect.height - 210, Math.max(54, info.y - stageRect.top - 18));
+      tip.style.left = `${tx}px`;
+      tip.style.top = `${ty}px`;
+    }
+  }
+
   function openUnitInspector() {
     if (currentScreen !== 'battle') return;
     const body = document.getElementById('inspectBody');
@@ -283,8 +358,9 @@ export function bootApp(ASSETS) {
       if (!entries.length) return '<span class="ti-clear-lbl">Clear</span>';
       return entries.map(([k, v]) => {
         const cls = `st-${k}`;
-        const label = k.replace('_', ' ').toUpperCase();
-        return `<span class="ti-st-pill ${cls}">${label} <b>${v}T</b></span>`;
+        const meta = STATUS_META[k];
+        const label = (meta?.label || k.replace('_', ' ')).toUpperCase();
+        return `<span class="ti-st-pill ${cls}" title="${meta?.desc || ''}">${label} <b>${v}T</b></span>`;
       }).join('');
     };
 
@@ -375,7 +451,37 @@ export function bootApp(ASSETS) {
       `;
     }).join('');
 
+    const reactHtml = `
+      <div class="react-cheat-grid">
+        ${ELEMENTAL_REACTIONS.map(r => {
+          const el = ELEMENTS[r.triggerEl] || ELEMENTS.sun;
+          return `
+            <div class="react-cheat-card" style="--react-col:${r.col}">
+              <div class="rc-top">
+                <span class="rc-name" style="color:${r.col2}">✦ ${r.name}</span>
+                <span class="rc-mult">+${Math.round(r.pct * 100)}%</span>
+              </div>
+              <div class="rc-formula">
+                <span class="rc-pill" style="color:${el.color}">${elementIcon(r.triggerEl, 12)} ${el.label}</span>
+                <span class="rc-plus">+</span>
+                <span class="rc-pill is-req">${r.reqLabel}</span>
+              </div>
+              <p class="rc-desc">${r.desc}</p>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div class="react-boss-tip">
+        <strong>Tactical Boss Interrupt:</strong> When a Boss displays <em>CHARGING ULT</em>, break its Toughness Bar or Stun it to cancel the Ultimate and inflict <strong>Vulnerable (+35% DMG for 2T)</strong>.
+      </div>
+    `;
+
     body.innerHTML = `
+      <div class="inspect-tabs">
+        <button type="button" class="inspect-tab ${inspectTab === 'units' ? 'active' : ''}" data-itab="units">Battlefield Units</button>
+        <button type="button" class="inspect-tab ${inspectTab === 'reactions' ? 'active' : ''}" data-itab="reactions">Elemental Reactions</button>
+      </div>
+      ${inspectTab === 'reactions' ? reactHtml : `
       <div class="ti-grid">
         <div class="ti-col">
           <div class="ti-col-head"><span>ALLIED NETJER</span><em>${engine.allies.filter(a => a.alive).length}</em></div>
@@ -385,14 +491,34 @@ export function bootApp(ASSETS) {
           <div class="ti-col-head enemy"><span>HOSTILE FORCES</span><em>${engine.enemies.filter(e => e.alive).length}</em></div>
           ${enemyHtml || '<p class="ti-empty">No living enemies.</p>'}
         </div>
-      </div>
+      </div>`}
     `;
+    body.querySelectorAll('.inspect-tab').forEach(btn => {
+      btn.onclick = () => { inspectTab = btn.dataset.itab; openUnitInspector(); };
+    });
     document.getElementById('inspectOverlay').classList.add('show');
   }
 
   document.getElementById('btnInspectUnits').addEventListener('click', openUnitInspector);
   document.getElementById('btnCloseInspect').addEventListener('click', () => document.getElementById('inspectOverlay').classList.remove('show'));
   document.getElementById('btnClearQueue').addEventListener('click', () => engine.clearQueue());
+
+  function showResonanceCutin(path, tier = 3) {
+    const ov = document.getElementById('ultCutInOverlay');
+    if (!ov || !path) return;
+    const art = ASSETS[`bless_${path.id}_3`] || ASSETS[`lab_path_${path.id}`] || '';
+    const tierLbl = tier >= 9 ? 'III' : tier >= 6 ? 'II' : 'I';
+    document.getElementById('ultCutInArt').style.backgroundImage = `url(${art})`;
+    document.getElementById('ultCutInDeity').textContent = `${path.name.toUpperCase()} • RESONANCE TIER ${tierLbl}`;
+    document.getElementById('ultCutInName').textContent = (path.resonanceName || 'PATH RESONANCE').toUpperCase();
+    document.getElementById('ultCutInQuote').textContent = `"${path.tiers?.[tier] || path.tiers?.[3] || path.desc}"`;
+    ov.classList.remove('show');
+    void ov.offsetWidth;
+    ov.classList.add('show');
+    sfx.ultCutIn();
+    clearTimeout(ov._t);
+    ov._t = setTimeout(() => ov.classList.remove('show'), Math.round(980 / engine.speed));
+  }
 
   function showCutin(deity) {
     const ov = document.getElementById('ultCutInOverlay');
@@ -511,13 +637,13 @@ export function bootApp(ASSETS) {
       });
 
       const qnav = document.getElementById('quickNav');
-      const showNav = ['map', 'trials', 'roster', 'summon', 'shop', 'quests'].includes(name);
+      const showNav = ['map', 'trials', 'labyrinth', 'roster', 'summon', 'shop', 'quests'].includes(name);
       qnav.classList.toggle('show', showNav);
       qnav.classList.remove('drawer-open');
       const drawerBtn = document.getElementById('btnToggleNavDrawer');
       if (drawerBtn) drawerBtn.setAttribute('aria-expanded', 'false');
       qnav.querySelectorAll('.qnav-link').forEach(b => b.classList.toggle('active', b.dataset.goto === name));
-      const titleMap = { map: 'Campaign', trials: 'Star Trials', roster: 'Netjer', summon: 'Invocation', shop: 'Temple Exchange', quests: 'Sacred Tablets' };
+      const titleMap = { map: 'Campaign', trials: 'Star Trials', labyrinth: 'Labyrinth', roster: 'Netjer', summon: 'Invocation', shop: 'Temple Exchange', quests: 'Sacred Tablets' };
       const curTitleEl = document.getElementById('qnavCurrentTitle');
       if (curTitleEl) curTitleEl.textContent = titleMap[name] || '';
 
@@ -885,7 +1011,7 @@ export function bootApp(ASSETS) {
   /* =========================================================
      0. TITLE SCREEN & 1. SANCTUARY HUB
   ========================================================= */
-  document.getElementById('titleBg').style.backgroundImage = `url(${ASSETS.splash_ra})`;
+  document.getElementById('titleBg').style.backgroundImage = `url(${ASSETS.title_welcome || ASSETS.splash_ra})`;
   document.getElementById('screen-title').addEventListener('click', () => {
     sfx.unlock();
     sfx.reveal('legendary');
@@ -1055,6 +1181,70 @@ export function bootApp(ASSETS) {
     }).join('');
   }
 
+  function openSquadPicker(slotIdx) {
+    const ov = document.getElementById('squadPickerOverlay');
+    if (!ov) return;
+    const titleEl = document.getElementById('squadPickerTitle');
+    if (titleEl) titleEl.textContent = slotIdx === 3 ? 'Assign Reserve Resonator (Slot 4)' : `Deploy Resonator — Slot ${slotIdx + 1}`;
+    const closeSqBtn = document.getElementById('btnCloseSquadPicker');
+    if (closeSqBtn) closeSqBtn.onclick = () => ov.classList.remove('show');
+    const grid = document.getElementById('squadPickerGrid');
+    if (!grid) return;
+
+    const st = STAGE_MAP[state.selectedStage] || STAGES[0];
+    const stWaves = st?.waves || (st?.enemies ? [st.enemies] : []);
+    const stageEnemyEls = currentScreen === 'map' ? new Set(stWaves.flat().map(e => e.el)) : new Set();
+
+    const curId = state.squad[slotIdx];
+    const ownedList = DEITIES.filter(d => !!state.deities[d.id]);
+    grid.innerHTML = ownedList.map(d => {
+      const o = state.deities[d.id], el = ELEMENTS[d.element];
+      const curSlot = state.squad.indexOf(d.id);
+      const hasAdv = stageEnemyEls.has(el.beats);
+      return `
+        <button class="sq-pick-card ${curId === d.id ? 'active' : ''} ${hasAdv ? 'adv' : ''}" data-did="${d.id}">
+          <img src="${ASSETS['card_' + d.id]}" alt="" />
+          <div class="sq-pick-meta">
+            <div class="sq-pick-name">${d.name.split(',')[0]}</div>
+            <div class="sq-pick-sub"><span style="color:${el.color}">${elementIcon(d.element, 12)}</span> ${el.label} • Lv.${o.lvl}${o.insight ? ` I${o.insight}` : ''}</div>
+            ${hasAdv ? `<span class="sq-pick-adv">${uiIcon('adv', 9)} Advantage +30%</span>` : ''}
+          </div>
+          ${curSlot >= 0 ? `<span class="sq-pick-tag">${curSlot === 3 ? 'RES' : `SLOT ${curSlot + 1}`}</span>` : ''}
+        </button>
+      `;
+    }).join('') + (curId && state.squad.length > 1 ? `<button class="sq-pick-card remove" data-did="__remove"><span>✕ Remove from Slot ${slotIdx + 1}</span></button>` : '');
+
+    grid.querySelectorAll('.sq-pick-card').forEach(btn => btn.onclick = () => {
+      const chosen = btn.dataset.did;
+      if (chosen === '__remove') {
+        state.squad.splice(slotIdx, 1);
+      } else {
+        const existingIdx = state.squad.indexOf(chosen);
+        if (existingIdx >= 0 && existingIdx !== slotIdx) {
+          if (slotIdx < state.squad.length) {
+            const tmp = state.squad[slotIdx];
+            state.squad[slotIdx] = chosen;
+            state.squad[existingIdx] = tmp;
+          } else {
+            state.squad.splice(existingIdx, 1);
+            state.squad.push(chosen);
+          }
+        } else if (existingIdx === -1) {
+          if (slotIdx < state.squad.length) state.squad[slotIdx] = chosen;
+          else state.squad.push(chosen);
+        }
+      }
+      saveState();
+      sfx.cardSwap();
+      ov.classList.remove('show');
+      if (currentScreen === 'map') renderMap();
+      if (currentScreen !== 'labyrinth') {
+        showToast(chosen === '__remove' ? 'Removed from squad' : `${DEITY_MAP[chosen].name.split(',')[0]} deployed to ${slotIdx === 3 ? 'Reserve' : `Slot ${slotIdx + 1}`}`);
+      }
+    });
+    ov.classList.add('show');
+  }
+
   function renderMap() {
     if (typeof window !== 'undefined' && window.__raReactMap) {
       window.__raNotifyState?.();
@@ -1085,57 +1275,6 @@ export function bootApp(ASSETS) {
     const stageEnemyEls = new Set(stWaves.flat().map(e => e.el));
 
     // Render Unified 4-Slot Squad Bar with Live Advantage badges & 1-Click Quick-Deploy Picker
-    const openSquadPicker = (slotIdx) => {
-      const ov = document.getElementById('squadPickerOverlay');
-      document.getElementById('squadPickerTitle').textContent = slotIdx === 3 ? 'Assign Reserve Resonator (Slot 4)' : `Deploy Resonator — Slot ${slotIdx + 1}`;
-      const grid = document.getElementById('squadPickerGrid');
-      const curId = state.squad[slotIdx];
-      const ownedList = DEITIES.filter(d => !!state.deities[d.id]);
-      grid.innerHTML = ownedList.map(d => {
-        const o = state.deities[d.id], el = ELEMENTS[d.element];
-        const curSlot = state.squad.indexOf(d.id);
-        const hasAdv = stageEnemyEls.has(el.beats);
-        return `
-          <button class="sq-pick-card ${curId === d.id ? 'active' : ''} ${hasAdv ? 'adv' : ''}" data-did="${d.id}">
-            <img src="${ASSETS['card_' + d.id]}" alt="" />
-            <div class="sq-pick-meta">
-              <div class="sq-pick-name">${d.name.split(',')[0]}</div>
-              <div class="sq-pick-sub"><span style="color:${el.color}">${elementIcon(d.element, 12)}</span> ${el.label} • Lv.${o.lvl}${o.insight ? ` I${o.insight}` : ''}</div>
-              ${hasAdv ? `<span class="sq-pick-adv">${uiIcon('adv', 9)} Advantage +30%</span>` : ''}
-            </div>
-            ${curSlot >= 0 ? `<span class="sq-pick-tag">${curSlot === 3 ? 'RES' : `SLOT ${curSlot + 1}`}</span>` : ''}
-          </button>
-        `;
-      }).join('') + (curId && state.squad.length > 1 ? `<button class="sq-pick-card remove" data-did="__remove"><span>✕ Remove from Slot ${slotIdx + 1}</span></button>` : '');
-
-      grid.querySelectorAll('.sq-pick-card').forEach(btn => btn.onclick = () => {
-        const chosen = btn.dataset.did;
-        if (chosen === '__remove') {
-          state.squad.splice(slotIdx, 1);
-        } else {
-          const existingIdx = state.squad.indexOf(chosen);
-          if (existingIdx >= 0 && existingIdx !== slotIdx) {
-            if (slotIdx < state.squad.length) {
-              const tmp = state.squad[slotIdx];
-              state.squad[slotIdx] = chosen;
-              state.squad[existingIdx] = tmp;
-            } else {
-              state.squad.splice(existingIdx, 1);
-              state.squad.push(chosen);
-            }
-          } else if (existingIdx === -1) {
-            if (slotIdx < state.squad.length) state.squad[slotIdx] = chosen;
-            else state.squad.push(chosen);
-          }
-        }
-        saveState();
-        sfx.cardSwap();
-        ov.classList.remove('show');
-        renderMap();
-        showToast(chosen === '__remove' ? 'Removed from squad' : `${DEITY_MAP[chosen].name.split(',')[0]} deployed to ${slotIdx === 3 ? 'Reserve' : `Slot ${slotIdx + 1}`}`);
-      });
-      ov.classList.add('show');
-    };
     const closeSqBtn = document.getElementById('btnCloseSquadPicker');
     if (closeSqBtn) closeSqBtn.onclick = () => document.getElementById('squadPickerOverlay').classList.remove('show');
 
@@ -1471,8 +1610,36 @@ export function bootApp(ASSETS) {
   });
 
   function renderBattleUI() {
-    document.getElementById('uiRound').textContent = `${engine.mode === 'trial' ? 'FLOOR ' + engine.trialData?.floor : 'STAGE ' + (engine.stage?.id || '1-1')} • ROUND ${engine.round}`;
+    const modeLabel = engine.mode === 'crypt'
+      ? `CRYPT ${engine.cryptData?.roman || 'I'}`
+      : engine.mode === 'labyrinth'
+      ? `DUAT GATE ${(engine.labyrinthNode?.col ?? 0) + 1}`
+      : (engine.mode === 'trial' ? 'FLOOR ' + engine.trialData?.floor : 'STAGE ' + (engine.stage?.id || '1-1'));
+    document.getElementById('uiRound').textContent = `${modeLabel} • ROUND ${engine.round}`;
     document.getElementById('uiAp').textContent = `AP ${engine.apLeft}/${engine.apMax}`;
+
+    const labBuffBtn = document.getElementById('btnLabyrinthBuffs');
+    if (labBuffBtn) labBuffBtn.style.display = engine.mode === 'labyrinth' ? 'inline-flex' : 'none';
+    const resBtn = document.getElementById('btnResonance');
+    if (resBtn) {
+      if (engine.mode === 'labyrinth' && engine.labResonance) {
+        const p = PATRON_PATHS[engine.labResonance.pathId];
+        const pct = Math.min(100, Math.round((engine.labResonance.charge / engine.labResonance.maxCharge) * 100));
+        resBtn.style.display = 'flex';
+        resBtn.classList.toggle('is-ready', pct >= 100 && engine.phase === 'planning');
+        resBtn.style.setProperty('--res-col', p?.color || '#f2c45a');
+        resBtn.style.setProperty('--res-pct', `${pct}%`);
+        const pctEl = document.getElementById('labResPct');
+        const nameEl = document.getElementById('labResName');
+        const artEl = document.getElementById('labResArt');
+        if (pctEl) pctEl.textContent = pct >= 100 ? 'READY' : `${pct}%`;
+        if (nameEl) nameEl.textContent = p?.resonanceName || 'Resonance';
+        if (artEl && p?.id && ASSETS[`lab_path_${p.id}`]) artEl.src = ASSETS[`lab_path_${p.id}`];
+        resBtn.onclick = () => engine.castResonance();
+      } else {
+        resBtn.style.display = 'none';
+      }
+    }
 
     const waveEl = document.getElementById('uiWave');
     if (engine.waves.length > 1) {
@@ -1530,6 +1697,11 @@ export function bootApp(ASSETS) {
       const el = ELEMENTS[c.element];
       const hasCustomSkill = !!ASSETS['skill_' + c.cardId];
       const isAdvCard = c.type === 'attack' && (c.target === 'all' ? livingEnemyEls.has(el.beats) : (selEnemy && el.beats === selEnemy.el));
+      const reactObj = c.type === 'attack'
+        ? (c.target === 'all'
+            ? engine.enemies.filter(e => e.alive).map(e => getPendingReaction(c.element, e)).find(Boolean)
+            : getPendingReaction(c.element, selEnemy))
+        : null;
       const slotCls = c.isUlt ? '' : (c.cardId.endsWith('_2') ? 'slot-s2' : 'slot-s1');
       const cls = [
         'tarot-card',
@@ -1538,13 +1710,17 @@ export function bootApp(ASSETS) {
         slotCls,
         hasCustomSkill ? 'has-skill-art' : '',
         isAdvCard ? 'is-adv' : '',
+        reactObj ? 'is-react-ready' : '',
         engine.swapIdx === i ? 'swapping' : '',
         mergeHighlight.has(i) ? 'merge-hint' : '',
         c.justMerged ? 'merge-pop' : '',
         isFreshDeal ? 'deal-in' : '',
       ].filter(Boolean).join(' ');
       c.justMerged = false;
-      const delayStyle = isFreshDeal ? `style="animation-delay:${i * 42}ms"` : '';
+      const styleParts = [];
+      if (isFreshDeal) styleParts.push(`animation-delay:${i * 42}ms`);
+      if (reactObj) styleParts.push(`--react-col:${reactObj.col}`);
+      const delayStyle = styleParts.length ? `style="${styleParts.join(';')}"` : '';
       const ownerName = (DEITY_MAP[c.deityId]?.name || '').split(',')[0].split(' ')[0];
       return `
         <div class="${cls}" data-hi="${i}" ${delayStyle}>
@@ -1554,7 +1730,7 @@ export function bootApp(ASSETS) {
           <div class="tarot-art">
             <img src="${skillArtFor(c.cardId, c.deityId)}" alt="" draggable="false" />
             <span class="tarot-crest" style="color:${el.color}">${elementIcon(c.element, 11)} ${c.type === 'heal' ? 'HEAL' : c.type === 'buff' ? 'WARD' : (c.target === 'all' ? 'AOE' : 'STRIKE')}</span>
-            ${isAdvCard ? `<span class="tarot-adv-pill">${uiIcon('adv', 9)} ADV</span>` : ''}
+            ${reactObj ? `<span class="tarot-react-pill" style="--react-col:${reactObj.col}">✦ ${reactObj.name}</span>` : (isAdvCard ? `<span class="tarot-adv-pill">${uiIcon('adv', 9)} ADV</span>` : '')}
             <span class="tarot-owner" style="--owner-col:${el.color}" title="${DEITY_MAP[c.deityId]?.name || ''}">
               <img src="${ASSETS['card_' + c.deityId]}" alt="${ownerName}" draggable="false" />
             </span>
@@ -1575,6 +1751,7 @@ export function bootApp(ASSETS) {
       const idx = +el.dataset.hi;
       el.addEventListener('pointerenter', () => {
         if (engine.phase === 'planning') {
+          sfx.cardHover?.();
           const c = engine.hand[idx];
           engine.hoveredCard = c || null;
           showCardTooltip(c);
@@ -1689,6 +1866,31 @@ export function bootApp(ASSETS) {
   });
 
   function showBattleReport(sum) {
+    if (sum.mode === 'crypt') {
+      showCardTooltip(null);
+      completeCryptBattle({
+        won: sum.won,
+        anyDied: sum.anyDied,
+        cryptId: sum.cryptData?.cryptId || 'sun_king',
+        tier: sum.cryptData?.tier || 1,
+      });
+      openScreen('trials');
+      return;
+    }
+    if (sum.mode === 'labyrinth') {
+      showCardTooltip(null);
+      const outcome = completeLabyrinthCombat({
+        won: sum.won,
+        allies: sum.allies,
+        rounds: sum.rounds,
+        node: sum.labyrinthNode,
+      });
+      if (outcome?.revivedByCurio) {
+        showToast('Ankh of False Dawn shattered — Squad revived at 60% HP!');
+      }
+      openScreen('labyrinth');
+      return;
+    }
     // Play unseen Post-Battle Epilogue seamlessly before displaying Victory report
     if (sum.won && sum.mode === 'normal' && sum.stage && STORY_ACTS[sum.stage.id + '_post'] && !state.seenStories.includes(sum.stage.id + '_post')) {
       playStoryAct(sum.stage.id + '_post', {
@@ -1709,11 +1911,11 @@ export function bootApp(ASSETS) {
       mvpBg.style.opacity = sum.won ? '0.26' : '0';
     }
 
-    // Staggered 1-by-1 star slam with chime SFX
+    // Staggered 1-by-1 star slam with chime SFX (custom SVG gilded stars)
     const starsEl = document.getElementById('repStars');
     if (sum.won) {
       starsEl.innerHTML = [0, 1, 2].map(i =>
-        `<span class="rep-star ${i < sum.stars ? 'lit' : 'dim'}" style="animation-delay:${i * 150}ms">${i < sum.stars ? '★' : '☆'}</span>`
+        `<span class="rep-star ${i < sum.stars ? 'lit' : 'dim'}" style="animation-delay:${i * 150}ms">${starIcon(24, i < sum.stars)}</span>`
       ).join('');
       for (let i = 0; i < sum.stars; i++) {
         setTimeout(() => sfx.starSlam(i), 140 + i * 150);

@@ -1,6 +1,7 @@
 import '../ui/styles.css';
 
 export const metadata = {
+  metadataBase: new URL('http://localhost:3000'),
   title: 'TEMPLE OF RA — Chronicles of the Eternal Sun',
   description: 'Temple of Ra — An Ancient Egyptian card-merge turn-based gacha RPG inspired by Reverse: 1999.',
   manifest: '/manifest.webmanifest',

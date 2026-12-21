@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { DEITIES, DEITY_MAP, ELEMENTS, QUESTS, STAGES } from '../../data/gameData';
+import { LABYRINTH_WEEKLY_MILESTONES, OSIRIS_SKILL_NODES } from '../../data/labyrinthData';
 import { state, calcSekhem } from '../../core/state';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../audio/sound';
@@ -20,6 +21,16 @@ export default function SanctuaryScreen() {
   const splashUrl = assets['splash_' + fav.id] || assets.splash_ra;
   const nextSt = STAGES.find((s) => !(state.stageStars[s.id] > 0));
   const hasReadyQuest = QUESTS.some((q) => q.check(state) && !state.claimedQuests.includes(q.id));
+  const lab = state.labyrinth || {};
+  const hasActiveLabRun = !!lab.activeRun;
+  const hasClaimableWeekly = LABYRINTH_WEEKLY_MILESTONES.some(
+    (m) => (lab.weekly?.points || 0) >= m.pts && !(lab.weekly?.claimed || []).includes(m.id)
+  );
+  const unlockedStars = new Set(lab.skillTree || []);
+  const hasUnlockableStar = OSIRIS_SKILL_NODES.some(
+    (n) => !unlockedStars.has(n.id) && (n.requires || []).every((r) => unlockedStars.has(r)) && (lab.essence || 0) >= n.cost
+  );
+  const hasLabAlert = hasClaimableWeekly || hasUnlockableStar;
 
   useEffect(() => {
     const scr = document.getElementById('screen-hub');
@@ -114,13 +125,21 @@ export default function SanctuaryScreen() {
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3L3 20h18L12 3z" /><path d="M8.5 14h7" /></svg>
           </span>
         </button>
-        <button type="button" className="rail-item" data-goto="shop" onClick={() => window.__raBridge?.openScreen('shop')}>
+        <button type="button" className="rail-item" data-goto="labyrinth" onClick={() => window.__raBridge?.openScreen('labyrinth')}>
           <span className="rail-idx">IV</span>
+          <span className="rail-label">Duat Labyrinth{hasActiveLabRun ? <em className="rail-live-tag">LIVE</em> : null}</span>
+          <span className="rail-icon">
+            <img src={assets.lab_path_ra} alt="" className="rail-medallion-ico" />
+            <span className={`quest-dot ${hasLabAlert ? 'show' : ''}`} />
+          </span>
+        </button>
+        <button type="button" className="rail-item" data-goto="shop" onClick={() => window.__raBridge?.openScreen('shop')}>
+          <span className="rail-idx">V</span>
           <span className="rail-label">Exchange</span>
           <span className="rail-icon"><img src={assets.ico_scarab} alt="" /></span>
         </button>
         <button type="button" className="rail-item" data-goto="quests" onClick={() => window.__raBridge?.openScreen('quests')}>
-          <span className="rail-idx">V</span>
+          <span className="rail-idx">VI</span>
           <span className="rail-label">Tablets</span>
           <span className="rail-icon">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>
