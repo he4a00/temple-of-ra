@@ -137,7 +137,31 @@ export default function TrialsScreen() {
     };
 
     const handleSalvageUnlocked = () => {
-      lootRelics.filter((r) => !r.locked).forEach((r) => salvageCanopic(r.uid));
+      const targets = lootRelics.filter((r) => !r.locked);
+      let gold = 0;
+      let dust = 0;
+      let count = 0;
+      targets.forEach((r) => {
+        const val = salvageCanopic(r.uid);
+        if (val) {
+          gold += val.gold || 0;
+          dust += val.dust || 0;
+          count += 1;
+        }
+      });
+      if (count > 0) {
+        sfx.coin?.();
+        window.__raBridge?.updateCurrencies?.();
+        window.__raShowRewardModal?.({
+          kicker: 'CANOPIC SALVAGE',
+          title: `Salvaged ${count} Vessel${count > 1 ? 's' : ''}`,
+          subtitle: 'Unlocked Canopic relics have been refined into Gold and Solar Essence.',
+          items: [
+            ...(gold ? [{ kind: 'gold', label: 'Solar Gold', amount: gold }] : []),
+            ...(dust ? [{ kind: 'dust', label: 'Solar Essence', amount: dust }] : []),
+          ],
+        });
+      }
       refresh();
     };
 
@@ -436,7 +460,23 @@ export default function TrialsScreen() {
                               type="button"
                               className="crd-btn is-salvage"
                               disabled={!!rel.locked}
-                              onClick={() => { salvageCanopic(rel.uid); refresh(); }}
+                              onClick={() => {
+                                const val = salvageCanopic(rel.uid);
+                                if (val) {
+                                  sfx.coin?.();
+                                  window.__raBridge?.updateCurrencies?.();
+                                  window.__raShowRewardModal?.({
+                                    kicker: 'CANOPIC SALVAGE',
+                                    title: 'Vessel Salvaged',
+                                    subtitle: 'The Canopic relic has been refined into Gold and Solar Essence.',
+                                    items: [
+                                      ...(val.gold ? [{ kind: 'gold', label: 'Solar Gold', amount: val.gold }] : []),
+                                      ...(val.dust ? [{ kind: 'dust', label: 'Solar Essence', amount: val.dust }] : []),
+                                    ],
+                                  });
+                                }
+                                refresh();
+                              }}
                             >
                               <SvgIcon html={salvageIcon(12)} /> Salvage
                             </button>
