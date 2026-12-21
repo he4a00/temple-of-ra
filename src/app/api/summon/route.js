@@ -96,13 +96,13 @@ function rollSingleServer(st, banner) {
           rarity = target.rarity;
           pt.guaranteed = false;
         } else {
-          const others = DEITIES.filter((d) => (d.rarity === 'legendary' || d.rarity === 'mythic') && d.id !== target.id);
+          const others = DEITIES.filter((d) => d.rarity === 'legendary' && d.id !== target.id);
           item = securePick(others) || target;
           rarity = item.rarity;
           pt.guaranteed = true;
         }
       } else {
-        rarity = secureRand() < 0.18 ? 'mythic' : 'legendary';
+        rarity = banner.excludeMythic ? 'legendary' : (secureRand() < 0.18 ? 'mythic' : 'legendary');
       }
     } else if (pt.epic >= GACHA_BALANCE.epicPity || r < topRate + 20) {
       rarity = 'epic';
@@ -118,16 +118,24 @@ function rollSingleServer(st, banner) {
     return { kind: 'deity', item, rarity, ...grant };
   }
 
-  const list = banner.type === 'weapon' ? WEAPONS : SCROLLS;
+  const rawList = banner.type === 'weapon' ? WEAPONS : SCROLLS;
+  const list = banner.featuredOnly
+    ? rawList.filter((x) => x.featuredOnly || x.rarity !== 'mythic')
+    : banner.excludeMythic
+      ? rawList.filter((x) => !x.featuredOnly && x.rarity !== 'mythic')
+      : rawList;
   let rarity = 'rare';
   const topRate = (GACHA_BALANCE.baseTopRate || 1.5) + softBonus;
-  if (pt.hard >= GACHA_BALANCE.hardPity || r < topRate) rarity = secureRand() < 0.28 ? 'mythic' : 'legendary';
-  else if (pt.epic >= GACHA_BALANCE.epicPity || r < topRate + 28) rarity = 'epic';
+  if (pt.hard >= GACHA_BALANCE.hardPity || r < topRate) {
+    rarity = banner.excludeMythic ? 'legendary' : banner.featuredOnly ? 'mythic' : (secureRand() < 0.28 ? 'mythic' : 'legendary');
+  } else if (pt.epic >= GACHA_BALANCE.epicPity || r < topRate + 28) {
+    rarity = 'epic';
+  }
 
   if (RARITY[rarity].order >= 2) pt.epic = 0;
   if (RARITY[rarity].order >= 3) pt.hard = 0;
 
-  const item = securePick(list.filter((x) => x.rarity === rarity));
+  const item = securePick(list.filter((x) => x.rarity === rarity)) || list[0];
   const grant = banner.type === 'weapon' ? grantWeaponOnState(st, item.id) : grantScrollOnState(st, item.id);
   return { kind: banner.type, item, rarity, ...grant };
 }

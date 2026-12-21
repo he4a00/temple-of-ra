@@ -80,13 +80,13 @@ function rollSingle(banner) {
           rarity = target.rarity;
           pt.guaranteed = false;
         } else {
-          const others = DEITIES.filter(d => (d.rarity === 'legendary' || d.rarity === 'mythic') && d.id !== target.id);
+          const others = DEITIES.filter(d => d.rarity === 'legendary' && d.id !== target.id);
           item = others[Math.floor(Math.random() * others.length)] || target;
           rarity = item.rarity;
           pt.guaranteed = true;
         }
       } else {
-        rarity = Math.random() < 0.18 ? 'mythic' : 'legendary';
+        rarity = banner.excludeMythic ? 'legendary' : (Math.random() < 0.18 ? 'mythic' : 'legendary');
       }
     } else if (pt.epic >= GACHA_BALANCE.epicPity || r < topRate + 20) {
       rarity = 'epic';
@@ -104,17 +104,25 @@ function rollSingle(banner) {
     const { isNew, up, overflowDust = 0 } = grantDeityCopy(item.id);
     result = { kind: 'deity', item, rarity, isNew, up, overflowDust };
   } else {
-    const list = banner.type === 'weapon' ? WEAPONS : SCROLLS;
+    const rawList = banner.type === 'weapon' ? WEAPONS : SCROLLS;
+    const list = banner.featuredOnly
+      ? rawList.filter(x => x.featuredOnly || x.rarity !== 'mythic')
+      : banner.excludeMythic
+        ? rawList.filter(x => !x.featuredOnly && x.rarity !== 'mythic')
+        : rawList;
     let rarity = 'rare';
     const topRate = (GACHA_BALANCE.baseTopRate || 1.5) + softBonus;
-    if (pt.hard >= GACHA_BALANCE.hardPity || r < topRate) rarity = Math.random() < 0.28 ? 'mythic' : 'legendary';
-    else if (pt.epic >= GACHA_BALANCE.epicPity || r < topRate + 28) rarity = 'epic';
+    if (pt.hard >= GACHA_BALANCE.hardPity || r < topRate) {
+      rarity = banner.excludeMythic ? 'legendary' : banner.featuredOnly ? 'mythic' : (Math.random() < 0.28 ? 'mythic' : 'legendary');
+    } else if (pt.epic >= GACHA_BALANCE.epicPity || r < topRate + 28) {
+      rarity = 'epic';
+    }
 
     if (RARITY[rarity].order >= 2) pt.epic = 0;
     if (RARITY[rarity].order >= 3) pt.hard = 0;
 
     const pool = list.filter(x => x.rarity === rarity);
-    const item = pool[Math.floor(Math.random() * pool.length)];
+    const item = pool[Math.floor(Math.random() * pool.length)] || list[0];
     const { isNew, up, overflowDust = 0 } = banner.type === 'weapon' ? grantWeaponCopy(item.id) : grantScrollCopy(item.id);
     result = { kind: banner.type, item, rarity, isNew, up, overflowDust };
   }

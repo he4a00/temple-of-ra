@@ -54,12 +54,20 @@ export default function SummonScreen() {
   const featSplash = assets['splash_' + state.featuredTarget] || assets.splash_ra;
   const splashMap = {
     featured: featSplash,
+    featured_weapons: assets.splash_wpn_isis_wings || assets.splash_wpn_scepter,
     permanent: assets.splash_anubis,
     weapons: assets.splash_weapons,
     scrolls: assets.splash_scrolls,
   };
-  const isRelic = b.id === 'weapons' || b.id === 'scrolls';
-  const relicList = b.id === 'weapons' ? WEAPONS : b.id === 'scrolls' ? SCROLLS : [];
+  const isRelic = b.id === 'weapons' || b.id === 'scrolls' || b.id === 'featured_weapons';
+  const relicList = b.id === 'featured_weapons'
+    ? WEAPONS.filter((w) => w.featuredOnly)
+    : b.id === 'weapons'
+      ? WEAPONS.filter((w) => !w.featuredOnly)
+      : b.id === 'scrolls'
+        ? SCROLLS
+        : [];
+  const poolDeities = b.excludeMythic ? DEITIES.filter((d) => d.rarity !== 'mythic') : DEITIES;
   const activeRelic = isRelic && relicList.length ? relicList[relicIdx % relicList.length] : null;
   const bgUrl = activeRelic && assets['splash_' + activeRelic.id]
     ? assets['splash_' + activeRelic.id]
@@ -164,7 +172,7 @@ export default function SummonScreen() {
               <span className="kicker-badge" id="bnrKicker">{b.tag || 'FEATURED'}</span>
               {b.id === 'featured' && (
                 <div className="featured-picker" id="featuredPicker" style={{ display: 'flex' }}>
-                  {['ra', 'anubis', 'horus'].map((ft) => (
+                  {['ra', 'isis'].map((ft) => (
                     <button
                       key={ft}
                       type="button"
@@ -288,7 +296,7 @@ export default function SummonScreen() {
 
         {detailsTab === 'featured' && (
           <div className="bd-featured-grid">
-            {(isRelic ? relicList : DEITIES).map((it) => {
+            {(isRelic ? relicList : poolDeities).map((it) => {
               const isDeity = !isRelic;
               const imgSrc = isDeity ? assets['card_' + it.id] : assets[it.art];
               const isTarget = !isRelic && b.id === 'featured' && it.id === state.featuredTarget;

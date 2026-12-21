@@ -376,6 +376,41 @@ export const DEITIES = [
     },
     passive: { name: 'First Weaver', desc: 'Deals +22% bonus DMG against Cursed or Armor-Broken foes.' },
   },
+  {
+    id: 'isis', name: 'ISIS, QUEEN OF MAGIC', title: 'Sovereign of the Nile & Stars', role: 'Priest', element: 'nile', rarity: 'mythic',
+    art: 'deity_isis', sigWeapon: 'wpn_isis_wings',
+    baseHp: 645, baseAtk: 122,
+    quotes: [
+      'Beneath my wings, no wound endures and no darkness prevails.',
+      'The stars of the Nile bend to the oldest names of magic.',
+      'Rise, champions of Kemet—my grace is your eternal shield.',
+    ],
+    cards: [
+      {
+        id: 'isis_1', name: 'Astral Lotus Ward', type: 'shield', target: 'all_allies',
+        mult: [0.26, 0.40, 0.58],
+        desc: [
+          'Grants all allies a 26% Max HP Shield & cleanses 1 debuff.',
+          'Grants all allies a 40% Max HP Shield & +15% Crit DMG.',
+          'Grants all allies a 58% Max HP Shield & +25% Crit DMG.',
+        ],
+      },
+      {
+        id: 'isis_2', name: 'Starlight Mending', type: 'heal', target: 'all_allies',
+        mult: [0.24, 0.36, 0.52], bonusMoxie: [1, 1, 2],
+        desc: [
+          'Heals all allies for 24% Max HP & grants Isis +1 Moxie.',
+          'Heals all allies for 36% Max HP & grants Isis +1 Moxie.',
+          'Heals all allies for 52% Max HP & grants Isis +2 Moxie.',
+        ],
+      },
+    ],
+    ult: {
+      name: 'Wings of Eternity', type: 'attack', target: 'all', mult: 3.15,
+      desc: 'Unleashes a celestial Nile surge for 315% ATK Nile DMG to all foes, heals all allies for 30% Max HP, and grants a 25% Max HP Shield.',
+    },
+    passive: { name: 'Queen of Magic', desc: 'All allies gain +20% Crit DMG and +10% Healing Received while Isis is in the squad.' },
+  },
 ];
 export const DEITY_MAP = Object.fromEntries(DEITIES.map(d => [d.id, d]));
 
@@ -386,8 +421,10 @@ export const WEAPONS = [
     desc: '+44 ATK, +15% Crit Chance.', sigDesc: 'Bastet\'s Ultimate deals +25% bonus Critical DMG.' },
   { id: 'wpn_scales', name: 'Scales of Ma\'at Staff', rarity: 'legendary', art: 'wpn_scales', atk: 68, hp: 120, sigFor: 'anubis',
     desc: '+68 ATK, +120 HP. Starts battle with +1 Moxie.', sigDesc: 'Anubis executes foes below 30% HP with Scales of Ma\'at.' },
-  { id: 'wpn_scepter', name: 'Solar Winged Scepter', rarity: 'mythic', art: 'wpn_scepter', atk: 98, hp: 160, sigFor: 'ra',
+  { id: 'wpn_scepter', name: 'Solar Winged Scepter', rarity: 'mythic', art: 'wpn_scepter', atk: 98, hp: 160, sigFor: 'ra', featuredOnly: true,
     desc: '+98 ATK, +30% Ultimate DMG.', sigDesc: 'RA starts every battle with +2 Moxie.' },
+  { id: 'wpn_isis_wings', name: 'Wings of Isis', rarity: 'mythic', art: 'wpn_isis_wings', atk: 88, hp: 240, sigFor: 'isis', featuredOnly: true,
+    desc: '+88 ATK, +240 HP. Shields & Heals granted are +25% stronger.', sigDesc: 'Isis starts every battle with +2 Moxie & grants +15% Squad Crit DMG.' },
 ];
 export const WEAPON_MAP = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 
@@ -498,32 +535,39 @@ export const STAGE_MAP = Object.fromEntries(STAGES.map(s => [s.id, s]));
 
 export const BANNERS = [
   {
-    id: 'featured', tag: 'FEATURED', tagCls: 'feat', name: 'Solar Sanctum: Ra',
-    sub: 'Mythic Rate-Up • 50/50 Guarantee',
-    desc: 'Invoke RA, THE SUN KING. Soft pity begins at 30 pulls with guaranteed Legendary/Mythic at 40. Classic 50/50 guarantee applies.',
+    id: 'featured', tag: 'FEATURED', tagCls: 'feat', name: 'Solar Sanctum',
+    sub: 'Limited Mythic Rate-Up • 50/50 Guarantee',
+    desc: 'Invoke Limited Mythic Sovereigns RA or ISIS. Soft pity begins at 65 pulls with guaranteed Top-Tier at 80. Classic 50/50 guarantee applies.',
     costGold: 160, usesAnkh: true, type: 'deity',
-    rates: 'Common 42% • Rare 30% • Epic 20% • Legendary 5.5% • Mythic RA 2.5%',
+    rates: 'Base Top-Tier 1.5% • Soft Pity 65 • Hard Pity 80 • 50/50 Guarantee',
+  },
+  {
+    id: 'featured_weapons', tag: 'SIGNATURE', tagCls: 'feat', name: 'Sovereign Armory',
+    sub: 'Featured Signature Mythic Weapons Only',
+    desc: 'Exclusive armory for Limited Mythic Signature Weapons (Solar Winged Scepter & Wings of Isis). Soft pity at 65, guaranteed Top-Tier at 80.',
+    costGold: 160, usesAnkh: true, type: 'weapon', featuredOnly: true,
+    rates: 'Base Top-Tier 1.5% • Featured Mythic Weapons Only • Hard Pity 80',
   },
   {
     id: 'permanent', tag: 'PERMANENT', tagCls: '', name: 'Temple Vault',
-    sub: 'All 6 Egyptian Deities',
-    desc: 'Permanent summoning sanctum featuring all 6 painted Egyptian deities at affordable Solar Gold rates.',
-    costGold: 120, usesAnkh: false, type: 'deity',
-    rates: 'Common 46% • Rare 30% • Epic 18% • Legendary 5.0% • Mythic 1.0%',
+    sub: 'Standard Netjer Pool (No Limited Mythics)',
+    desc: 'Permanent summoning sanctum featuring Common, Rare, Epic, and Legendary Egyptian Netjer. Limited Mythics are exclusive to Solar Sanctum.',
+    costGold: 120, usesAnkh: false, type: 'deity', excludeMythic: true,
+    rates: 'Legendary 1.5% • Epic 12.5% • Rare 34% • Common 52% • Hard Pity 80',
   },
   {
     id: 'weapons', tag: 'WEAPONS', tagCls: 'wpn', name: 'Sacred Armory',
-    sub: 'Equippable Relics • Signature Synergy',
-    desc: 'Forge painted Egyptian weapons with Signature Netjer bonuses. Duplicate copies are stored for manual Refinement (R1→R5).',
-    costGold: 140, usesAnkh: true, type: 'weapon',
-    rates: 'Rare 60% • Epic 28% • Legendary 9.5% • Mythic Scepter 2.5%',
+    sub: 'Standard Weapons • Signature Synergy',
+    desc: 'Forge standard Egyptian weapons (Rare–Legendary). Limited Mythic Signatures are exclusive to Sovereign Armory.',
+    costGold: 140, usesAnkh: true, type: 'weapon', excludeMythic: true,
+    rates: 'Legendary 1.5% • Epic 12.5% • Rare 86% • Hard Pity 80',
   },
   {
     id: 'scrolls', tag: 'SKILLS', tagCls: 'scr', name: 'Divine Scrolls',
     sub: 'Equippable Combat Blessings',
-    desc: 'Unseal ancient papyrus blessing scrolls granting shields, heals, Moxie bursts, and Eclipse crit waves. Duplicate copies are stored for manual upgrades (Lv.1→Lv.5).',
+    desc: 'Unseal ancient papyrus blessing scrolls granting shields, heals, Moxie bursts, and Eclipse crit waves. Duplicate copies upgrade Lv.1→Lv.5.',
     costGold: 140, usesAnkh: true, type: 'scroll',
-    rates: 'Rare 60% • Epic 28% • Legendary 9.5% • Mythic Eclipse 2.5%',
+    rates: 'Base Top-Tier 1.5% • Epic 12.5% • Rare 86% • Hard Pity 80',
   },
 ];
 
