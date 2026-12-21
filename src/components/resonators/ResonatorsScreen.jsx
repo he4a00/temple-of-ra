@@ -20,11 +20,14 @@ export default function ResonatorsScreen() {
   const [cleanView, setCleanView] = useState(false);
   const [sekhemPop, setSekhemPop] = useState(null);
 
-  const selectedId = DEITY_MAP[state.selectedDeity] ? state.selectedDeity : DEITIES[0].id;
+  const ownedDeities = DEITIES.filter((d) => !!state.deities[d.id]);
+  const selectedId = (DEITY_MAP[state.selectedDeity] && state.deities[state.selectedDeity])
+    ? state.selectedDeity
+    : (ownedDeities[0]?.id || DEITIES[0].id);
   const deity = DEITY_MAP[selectedId];
   const owned = state.deities[deity.id] || null;
   const el = ELEMENTS[deity.element];
-  const ownedCount = DEITIES.filter((d) => !!state.deities[d.id]).length;
+  const ownedCount = ownedDeities.length;
   const canFeedCount = owned && (owned.pyramidTier || 0) < 5 ? (owned.dups || 0) : 0;
   const splashUrl = assets['splash_' + deity.id] || assets['card_' + deity.id];
 
@@ -106,7 +109,7 @@ export default function ResonatorsScreen() {
             <span className="roster-owned-count" id="rosterOwnedCount">{ownedCount} / {DEITIES.length}</span>
           </div>
           <div id="rosterList" className="roster-items">
-            {DEITIES.map((d) => {
+            {ownedDeities.map((d) => {
               const o = state.deities[d.id];
               const dEl = ELEMENTS[d.element];
               const sek = o ? calcSekhem(d.id) : 0;

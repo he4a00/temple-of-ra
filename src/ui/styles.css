@@ -8827,3 +8827,25 @@ small .el-ico.is-custom-el {
 .summon-bottom-bar {
   margin-top: 2px !important;
 }
+
+
+/* Fix Resonators Left Rail (.deity-row) — Crisp 16px Inline Element Icon */
+.deity-row .el-ico.is-custom-el,
+.roster-row-sub .el-ico.is-custom-el {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin-right: 4px !important;
+  vertical-align: -3px !important;
+  box-shadow: none !important;
+}
+.roster-row-sub {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+}
