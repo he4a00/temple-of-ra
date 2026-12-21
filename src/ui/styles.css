@@ -8689,3 +8689,41 @@ small .el-ico.is-custom-el {
 .lab-step-node.is-selected .lsn-name {
   color: #f6d57a;
 }
+
+
+/* Clean Frameless Labyrinth Top Tabs & Stat Pill Icons */
+.lab-sub-nav,
+.lab-gate-topbar .lab-sub-nav {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(201, 154, 66, 0.24) !important;
+  border-radius: 0 !important;
+  padding: 0 0 4px 0 !important;
+  gap: 24px !important;
+  box-shadow: none !important;
+}
+.lab-sub-nav button {
+  font-family: var(--font-display) !important;
+  font-size: 13.5px !important;
+  letter-spacing: 0.05em !important;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  padding: 6px 2px 8px !important;
+}
+.lab-sub-nav button.is-active {
+  color: #f6d57a !important;
+  border-bottom-color: #f6d57a !important;
+}
+.lab-gate-pills span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lgp-ico {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+}

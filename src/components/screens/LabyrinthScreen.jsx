@@ -43,7 +43,7 @@ import {
   closeLabyrinthSummary,
   abandonLabyrinthRun,
 } from '../../core/labyrinth';
-import { starIcon, checkIcon } from '../../ui/icons';
+import { starIcon, checkIcon, sekhemIcon } from '../../ui/icons';
 import TempleModal from '../ui/TempleModal';
 import SvgIcon from '../resonators/SvgIcon';
 
@@ -589,10 +589,10 @@ export default function LabyrinthScreen() {
               <div className="header-kicker">GATE {diffSpec.roman} OF V • {diffSpec.subtitle.toUpperCase()}</div>
               <h1 className="display-title lab-gate-title">{diffSpec.name}</h1>
               <div className="lab-gate-pills">
-                <span>Score ×{diffSpec.scoreMult.toFixed(2)}</span>
-                <span>+{diffSpec.essenceReward} Duat Essence</span>
-                <span>{diffSpec.canopicMinRarity.toUpperCase()}+ Canopic</span>
-                <span>Rec. {(diffSpec.recSekhem || 0).toLocaleString()} Sekhem</span>
+                <span><SvgIcon html={starIcon(12, true)} /> Score ×{diffSpec.scoreMult.toFixed(2)}</span>
+                <span><img src={ASSETS.ico_essence} alt="" className="lgp-ico" /> +{diffSpec.essenceReward} Duat Essence</span>
+                <span><img src={ASSETS.canopic_giza_imsety} alt="" className="lgp-ico" /> {diffSpec.canopicMinRarity.toUpperCase()}+ Canopic</span>
+                <span><SvgIcon html={sekhemIcon(12)} /> Rec. {(diffSpec.recSekhem || 0).toLocaleString()} Sekhem</span>
               </div>
 
               <div className="lab-gate-stepper" role="tablist" aria-label="Select Gate Difficulty">
