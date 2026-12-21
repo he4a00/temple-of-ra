@@ -166,7 +166,7 @@ const SOPDET_RAW = [
       ],
       enemies: [{ type: 'jackal', name: 'River Hound', el: 'nile', hp: 880, atk: 114 }, { type: 'jackal', name: 'Solar Hound', el: 'sun', hp: 880, atk: 114 }],
     },
-    { floor: 5,  title: 'Sanctum of Sopdet',      mod: 'Boss Star — Shielded Guardian',               hpM: 1.32, atkM: 1.25, isBoss: true, startShield: 0.2, gold: 680, dust: 620, ankh: 3, scarab: 36, enemies: [{ type: 'colossus', name: 'Azure Colossus', el: 'nile', hp: 2350, atk: 142, isBoss: true }, { type: 'jackal', name: 'Starlight Fang', el: 'sun', hp: 920, atk: 118 }] },
+    { floor: 5,  title: 'Sanctum of Sopdet',      mod: 'Prestige Boss — Ammit, Devourer of Hearts',   hpM: 1.32, atkM: 1.25, isBoss: true, startShield: 0.2, gold: 680, dust: 620, ankh: 3, scarab: 36, enemies: [{ type: 'ammit', name: 'Ammit, Devourer of Hearts', el: 'duat', hp: 2350, atk: 142, isBoss: true }, { type: 'leviathan', name: 'Nile Leviathan', el: 'nile', hp: 920, atk: 118 }] },
     { floor: 6,  title: 'Mirror of the Sky',      mod: 'Mixed Affinities — Break Enemies Early',      hpM: 1.38, atkM: 1.3,  gold: 520, dust: 540, ankh: 1, scarab: 28, enemies: [{ type: 'jackal', name: 'Twilight Fang', el: 'duat', hp: 1100, atk: 132 }, { type: 'scarab', name: 'Ember Carapace', el: 'flame', hp: 1160, atk: 128 }] },
     { floor: 7,  title: 'Canals of Eternity',     mod: '2 Waves — High Essence Bounty',               hpM: 1.44, atkM: 1.35, gold: 600, dust: 620, ankh: 2, scarab: 32,
       waves: [
@@ -197,7 +197,7 @@ const MESKHETIU_RAW = [
       ],
       enemies: [{ type: 'jackal', name: 'Eclipse Fang', el: 'duat', hp: 1280, atk: 150 }, { type: 'jackal', name: 'Ember Fang', el: 'flame', hp: 1280, atk: 150 }],
     },
-    { floor: 5,  title: 'Throne of the Bull',     mod: 'Boss Star — Colossal Warden (Shielded)',      hpM: 1.55, atkM: 1.45, isBoss: true, startShield: 0.25, gold: 980, dust: 580, ankh: 3, scarab: 48, enemies: [{ type: 'colossus', name: 'Meskhetiu Warden', el: 'flame', hp: 3150, atk: 178, isBoss: true }, { type: 'scarab', name: 'Solar Guard', el: 'sun', hp: 1180, atk: 144 }] },
+    { floor: 5,  title: 'Throne of the Red Storm',mod: 'Prestige Boss — Set, Lord of the Red Storm',  hpM: 1.55, atkM: 1.45, isBoss: true, startShield: 0.25, gold: 980, dust: 580, ankh: 3, scarab: 48, enemies: [{ type: 'set', name: 'Set, Lord of the Red Storm', el: 'flame', hp: 3150, atk: 178, isBoss: true }, { type: 'sphinx', name: 'Obsidian Sphinx', el: 'sun', hp: 1180, atk: 144 }] },
     { floor: 6,  title: 'Blood Moon Hall',        mod: 'Relentless Assault — Break Fast',             hpM: 1.62, atkM: 1.5,  gold: 780, dust: 460, ankh: 2, scarab: 38, enemies: [{ type: 'jackal', name: 'Blood Fang', el: 'flame', hp: 1420, atk: 168 }, { type: 'colossus', name: 'Dusk Sentinel', el: 'duat', hp: 2350, atk: 172 }] },
     { floor: 7,  title: 'Pillars of Fire',        mod: '2 Waves — Double Boss Vanguard',              hpM: 1.7,  atkM: 1.56, gold: 920, dust: 540, ankh: 2, scarab: 44,
       waves: [

@@ -2239,6 +2239,18 @@ export class CardBattleEngine {
       }
       ctx.save();
       ctx.globalAlpha = fadeAlpha;
+      const isPrestige = e.isBoss && (e.type === 'ammit' || e.type === 'set' || e.type === 'apophis');
+      if (isPrestige && e.alive) {
+        // Radiant Golden-Obsidian Prestige Boss Aura Halo
+        const auraR = 96 + Math.sin(this.time * 2.4) * 6;
+        const auraCol = e.type === 'ammit' ? '168, 85, 247' : e.type === 'set' ? '239, 68, 68' : '242, 196, 90';
+        const gAura = ctx.createRadialGradient(dx, dy - h * 0.48, 12, dx, dy - h * 0.48, auraR);
+        gAura.addColorStop(0, `rgba(${auraCol}, ${e.phase2 ? 0.42 : 0.24})`);
+        gAura.addColorStop(0.55, `rgba(242, 196, 90, ${e.phase2 ? 0.18 : 0.1})`);
+        gAura.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gAura;
+        ctx.beginPath(); ctx.arc(dx, dy - h * 0.48, auraR, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.fillStyle = 'rgba(14, 10, 6, 0.5)';
       ctx.beginPath(); ctx.ellipse(dx, dy + 5, e.isBoss ? 62 : 38, e.isBoss ? 13 : 9, 0, 0, Math.PI * 2); ctx.fill();
 
@@ -2246,7 +2258,8 @@ export class CardBattleEngine {
         ctx.save();
         ctx.translate(dx, dy + 10 - (1 - fadeAlpha) * 26);
         ctx.scale(stretchX, stretchY);
-        if (e.phase2) ctx.filter = 'drop-shadow(0 0 12px rgba(217, 93, 76, 0.8))';
+        if (isPrestige) ctx.filter = `drop-shadow(0 0 ${e.phase2 ? 18 : 10}px rgba(242, 196, 90, 0.72))`;
+        else if (e.phase2) ctx.filter = 'drop-shadow(0 0 12px rgba(217, 93, 76, 0.8))';
         if (e.hitFlash > 0 || !e.alive) ctx.filter = 'brightness(1.85)';
         ctx.drawImage(im, -w / 2, -h, w, h);
         ctx.restore();
@@ -2331,6 +2344,36 @@ export class CardBattleEngine {
 
       this.drawUnitBars(p.x, p.y + 18, e.name, e.hp, e.displayHp, e.maxHp, e.shield, e.moxie, e.maxMoxie, e.el, e.statuses, false, { val: e.breakVal, max: e.breakMax, broken: e.broken });
       drawUnitStatusOverlays(ctx, p.x, p.y - 12, e, this.time || 0);
+      if (e.isBoss && e.alive && (e.type === 'ammit' || e.type === 'set' || e.type === 'apophis')) {
+        // Overhead Prestige Boss Health Bar with 50% Phase II Enrage Marker
+        const bw = Math.min(360, this.W * 0.44);
+        const bx = (this.W - bw) / 2;
+        const by = 18;
+        const hpPct = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
+        ctx.save();
+        ctx.fillStyle = 'rgba(12, 9, 6, 0.88)';
+        ctx.strokeStyle = e.phase2 ? 'rgba(239, 68, 68, 0.85)' : 'rgba(242, 196, 90, 0.7)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.roundRect(bx - 12, by - 6, bw + 24, 38, 8); ctx.fill(); ctx.stroke();
+        ctx.font = '800 10.5px "Cinzel", serif';
+        ctx.fillStyle = '#f6d57a';
+        ctx.textAlign = 'left';
+        ctx.fillText(`★ ${e.name.toUpperCase()}`, bx, by + 6);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = e.phase2 ? '#ff7b6b' : '#d6c6a8';
+        ctx.fillText(e.phase2 ? 'PHASE II • ENRAGED' : `PHASE I • ${Math.ceil(hpPct * 100)}%`, bx + bw, by + 6);
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        ctx.beginPath(); ctx.roundRect(bx, by + 13, bw, 9, 4); ctx.fill();
+        const bGrad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+        bGrad.addColorStop(0, e.phase2 ? '#b91c1c' : '#b87314');
+        bGrad.addColorStop(1, e.phase2 ? '#f97316' : '#f6d57a');
+        ctx.fillStyle = bGrad;
+        ctx.beginPath(); ctx.roundRect(bx, by + 13, bw * hpPct, 9, 4); ctx.fill();
+        // 50% Phase II Notch
+        ctx.fillStyle = '#fff6dc';
+        ctx.fillRect(bx + bw * 0.5 - 1, by + 11, 2, 13);
+        ctx.restore();
+      }
     });
 
     if (this.bloomAlpha > 0.01) {

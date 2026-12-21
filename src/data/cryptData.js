@@ -20,8 +20,8 @@ export const CANOPIC_CRYPTS = [
     lawDesc: 'Shielded allies gain +25% Crit DMG and reflect 40% ATK as Sun DMG when struck.',
     accent: '#f2c45a',
     enemies: [
-      { type: 'colossus', name: 'Gilded Tomb Warden', el: 'sun', hp: 1120, atk: 108, isBoss: true },
-      { type: 'scarab', name: 'Solar Scarab', el: 'flame', hp: 560, atk: 88 },
+      { type: 'set', name: 'Set, Lord of the Red Storm', el: 'flame', hp: 1120, atk: 108, isBoss: true },
+      { type: 'sphinx', name: 'Obsidian Sphinx', el: 'sun', hp: 560, atk: 88 },
     ],
   },
   {
@@ -35,8 +35,8 @@ export const CANOPIC_CRYPTS = [
     lawDesc: 'Elemental Reactions deal +40% bonus DMG and Weakness Break bursts deal +30% bonus DMG.',
     accent: '#72d4e8',
     enemies: [
-      { type: 'colossus', name: 'Abyssal Sentinel', el: 'duat', hp: 1160, atk: 110, isBoss: true },
-      { type: 'jackal', name: 'Nile Jackal', el: 'nile', hp: 540, atk: 92 },
+      { type: 'ammit', name: 'Ammit, Devourer of Hearts', el: 'duat', hp: 1160, atk: 110, isBoss: true },
+      { type: 'leviathan', name: 'Nile Leviathan', el: 'nile', hp: 540, atk: 92 },
     ],
   },
   {
