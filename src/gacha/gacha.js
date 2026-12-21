@@ -10,7 +10,7 @@ export function getBanner(id) {
       ...b,
       name: `Solar Sanctum: ${target.name.split(',')[0]}`,
       sub: `${RARITY[target.rarity].label} Rate-Up • 50/50 Guarantee`,
-      desc: `Invoke ${target.name}. Soft pity begins at 30 pulls with guaranteed Top-Tier at 40. Classic 50/50 guarantee applies.`,
+      desc: `Invoke ${target.name}. Soft pity begins at 65 pulls with guaranteed Top-Tier at 80. Classic 50/50 guarantee applies.`,
       featuredId: target.id,
     };
   }
@@ -55,7 +55,8 @@ export function claimBeginnerSelector(deityId) {
 }
 
 function rollSingle(banner) {
-  const pt = state.pity[banner.id];
+    if (!state.pity[banner.id]) state.pity[banner.id] = { epic: 0, hard: 0, guaranteed: false };
+    const pt = state.pity[banner.id];
   pt.epic++;
   pt.hard++;
   state.stats.pulls++;
@@ -123,6 +124,11 @@ function rollSingle(banner) {
 
     const pool = list.filter(x => x.rarity === rarity);
     const item = pool[Math.floor(Math.random() * pool.length)] || list[0];
+    if (item && RARITY[item.rarity]?.order >= 3) {
+      rarity = item.rarity;
+      pt.hard = 0;
+      pt.epic = 0;
+    }
     const { isNew, up, overflowDust = 0 } = banner.type === 'weapon' ? grantWeaponCopy(item.id) : grantScrollCopy(item.id);
     result = { kind: banner.type, item, rarity, isNew, up, overflowDust };
   }

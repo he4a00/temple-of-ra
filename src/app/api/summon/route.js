@@ -136,6 +136,11 @@ function rollSingleServer(st, banner) {
   if (RARITY[rarity].order >= 3) pt.hard = 0;
 
   const item = securePick(list.filter((x) => x.rarity === rarity)) || list[0];
+  if (item && RARITY[item.rarity]?.order >= 3) {
+    rarity = item.rarity;
+    pt.hard = 0;
+    pt.epic = 0;
+  }
   const grant = banner.type === 'weapon' ? grantWeaponOnState(st, item.id) : grantScrollOnState(st, item.id);
   return { kind: banner.type, item, rarity, ...grant };
 }

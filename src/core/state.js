@@ -32,6 +32,7 @@ export function freshState() {
     canopics: createStarterCanopics(),
     pity: {
       featured:  { epic: 0, hard: 0, guaranteed: false },
+      featured_weapons: { epic: 0, hard: 0, guaranteed: false },
       permanent: { epic: 0, hard: 0 },
       weapons:   { epic: 0, hard: 0 },
       scrolls:   { epic: 0, hard: 0 },
@@ -79,6 +80,7 @@ export function loadState() {
         ...parsed,
         pity: {
           featured: { ...base.pity.featured, ...(parsed.pity?.featured || {}) },
+          featured_weapons: { ...base.pity.featured_weapons, ...(parsed.pity?.featured_weapons || {}) },
           permanent: { ...base.pity.permanent, ...(parsed.pity?.permanent || {}) },
           weapons: { ...base.pity.weapons, ...(parsed.pity?.weapons || {}) },
           scrolls: { ...base.pity.scrolls, ...(parsed.pity?.scrolls || {}) },
@@ -168,7 +170,7 @@ export function loadState() {
       if (typeof state.musicVol !== 'number') state.musicVol = 0.7;
       if (typeof state.sfxVol !== 'number') state.sfxVol = 0.8;
       if (typeof state.cutscenesOn !== 'boolean') state.cutscenesOn = true;
-      if (!['ra', 'anubis', 'horus'].includes(state.featuredTarget)) state.featuredTarget = 'ra';
+      if (!['ra', 'isis', 'anubis', 'horus'].includes(state.featuredTarget)) state.featuredTarget = 'ra';
     }
   } catch {}
   return state;
