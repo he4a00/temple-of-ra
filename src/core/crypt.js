@@ -1,7 +1,7 @@
 // Canopic Crypts — Solar Stamina, Attunement Seal, Loot Roller & Quick-Sweep
 import { state, loadState, saveState, SAVE_KEY } from './state.js';
 import { rollCanopicRelic } from '../data/canopics.js';
-import { STAMINA_CONFIG, CRYPT_MAP, getCryptTier, getCryptForSet } from '../data/cryptData.js';
+import { STAMINA_CONFIG, CRYPT_MAP, getCryptTier, getCryptForSet, getTreasuryYield } from '../data/cryptData.js';
 
 function ensureCryptState() {
   if (typeof state.stamina !== 'number') state.stamina = STAMINA_CONFIG.max;
@@ -12,7 +12,7 @@ function ensureCryptState() {
       selectedCrypt: 'sun_king',
       selectedTier: 1,
       attune: { sun_king: 'horus', abyss: 'duat' },
-      sweepUnlocked: { sun_king: 0, abyss: 0 },
+      sweepUnlocked: { sun_king: 0, abyss: 0, treasury: 0 },
       pendingLoot: null,
     };
   }
@@ -102,33 +102,44 @@ export function rollCryptLoot(cryptId, tierNum, runs = 1) {
   const relics = [];
   let gold = 0;
   let dust = 0;
+  let amber = 0;
 
   if (!Array.isArray(state.canopics)) state.canopics = [];
 
-  for (let i = 0; i < runs; i++) {
-    gold += tier.gold;
-    dust += tier.dust;
-    tier.rolls.forEach((slot) => {
-      if (Math.random() <= slot.chance) {
-        const rarity = pickRarity(slot.weights);
-        const setId = pickCryptSet(crypt, attuned);
-        const relic = rollCanopicRelic({ setId, rarity });
-        state.canopics.unshift(relic);
-        relics.push(relic);
-      }
-    });
+  if (crypt.isResourceVault) {
+    const ty = getTreasuryYield(tier.tier);
+    gold = ty.gold * runs;
+    dust = ty.dust * runs;
+    amber = ty.amber * runs;
+  } else {
+    for (let i = 0; i < runs; i++) {
+      gold += tier.gold;
+      dust += tier.dust;
+      tier.rolls.forEach((slot) => {
+        if (Math.random() <= slot.chance) {
+          const rarity = pickRarity(slot.weights);
+          const setId = pickCryptSet(crypt, attuned);
+          const relic = rollCanopicRelic({ setId, rarity });
+          state.canopics.unshift(relic);
+          relics.push(relic);
+        }
+      });
+    }
   }
 
   state.gold += gold;
   state.dust += dust;
+  if (amber > 0) state.solarAmber = (state.solarAmber || 0) + amber;
   cr.pendingLoot = {
     cryptId: crypt.id,
     cryptName: crypt.name,
+    isResourceVault: !!crypt.isResourceVault,
     tier: tier.tier,
     tierRoman: tier.roman,
     runs,
     gold,
     dust,
+    amber,
     relicUids: relics.map((r) => r.uid),
   };
   saveState();

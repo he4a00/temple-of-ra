@@ -86,9 +86,10 @@ export const ELEMENT_RESONANCE = [
 
 export const GACHA_BALANCE = {
   epicPity: 10,
-  softPityStart: 30,
-  softPityStep: 8,
-  hardPity: 40,
+  softPityStart: 65,
+  softPityStep: 6,
+  hardPity: 80,
+  baseTopRate: 1.5,
   beginnerSelectorPulls: 10,
   featuredPool: ['ra', 'anubis', 'horus'],
 };

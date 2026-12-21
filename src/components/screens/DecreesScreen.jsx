@@ -46,7 +46,16 @@ export default function DecreesScreen() {
     saveState();
     window.__raBridge?.updateCurrencies();
     refresh();
-    window.__raBridge?.showToast(`Obelisk Coffer (${m.label}): +${m.gold.toLocaleString()}G • +${m.ankh} Ankh • +${m.amber || 0} Solar Amber`);
+    window.__raShowRewardModal?.({
+      kicker: 'OBELISK OF FAVOR',
+      title: `Obelisk Coffer — ${m.label}`,
+      subtitle: 'Milestone tribute unsealed from the Obelisk of Favor.',
+      items: [
+        ...(m.gold ? [{ kind: 'gold', label: 'Solar Gold', amount: m.gold }] : []),
+        ...(m.ankh ? [{ kind: 'ankh', label: 'Royal Ankh', amount: m.ankh }] : []),
+        ...(m.amber ? [{ kind: 'amber', label: 'Solar Amber', amount: m.amber }] : []),
+      ],
+    });
   };
 
   const handleClaimAll = () => {
@@ -67,7 +76,17 @@ export default function DecreesScreen() {
     saveState();
     window.__raBridge?.updateCurrencies();
     refresh();
-    window.__raBridge?.showToast(`Claimed ${readyList.length} Tablets: +${tg.toLocaleString()}G • +${ta} Ankh • +${td.toLocaleString()} Essence${tam ? ` • +${tam} Amber` : ''}`);
+    window.__raShowRewardModal?.({
+      kicker: 'SACRED TABLETS',
+      title: `Claimed ${readyList.length} Tablets`,
+      subtitle: 'All completed commissions have been inscribed into the archive.',
+      items: [
+        ...(tg ? [{ kind: 'gold', label: 'Solar Gold', amount: tg }] : []),
+        ...(ta ? [{ kind: 'ankh', label: 'Royal Ankh', amount: ta }] : []),
+        ...(td ? [{ kind: 'dust', label: 'Solar Essence', amount: td }] : []),
+        ...(tam ? [{ kind: 'amber', label: 'Solar Amber', amount: tam }] : []),
+      ],
+    });
   };
 
   const handleClaimOne = (q) => {
@@ -81,7 +100,17 @@ export default function DecreesScreen() {
     saveState();
     window.__raBridge?.updateCurrencies();
     refresh();
-    window.__raBridge?.showToast(`Tablet Claimed: +${q.gold.toLocaleString()}G • +${q.ankh} Ankh • +${q.dust.toLocaleString()} Essence${q.amber ? ` • +${q.amber} Amber` : ''}`);
+    window.__raShowRewardModal?.({
+      kicker: 'SACRED TABLET',
+      title: q.title,
+      subtitle: 'Commission fulfilled and tribute granted.',
+      items: [
+        ...(q.gold ? [{ kind: 'gold', label: 'Solar Gold', amount: q.gold }] : []),
+        ...(q.ankh ? [{ kind: 'ankh', label: 'Royal Ankh', amount: q.ankh }] : []),
+        ...(q.dust ? [{ kind: 'dust', label: 'Solar Essence', amount: q.dust }] : []),
+        ...(q.amber ? [{ kind: 'amber', label: 'Solar Amber', amount: q.amber }] : []),
+      ],
+    });
   };
 
   return (

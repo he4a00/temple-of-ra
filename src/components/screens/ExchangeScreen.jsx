@@ -79,7 +79,16 @@ export default function ExchangeScreen() {
     if (spotlightItem) {
       window.__raBridge?.playShopReveal(spotlightItem);
     } else {
-      window.__raBridge?.showToast(`Exchanged: ${it.name}`);
+      const rewardItems = [];
+      if (it.kind === 'ankh') rewardItems.push({ kind: 'ankh', label: 'Royal Ankh Seal', amount: it.amount });
+      else if (it.kind === 'dust') rewardItems.push({ kind: 'dust', label: 'Solar Essence', amount: it.amount });
+      else if (it.kind === 'gold') rewardItems.push({ kind: 'gold', label: 'Solar Gold', amount: it.amount });
+      window.__raShowRewardModal?.({
+        kicker: 'TEMPLE EXCHANGE',
+        title: it.name,
+        subtitle: 'Your Scarab Shards have been exchanged for sacred supplies.',
+        items: rewardItems,
+      });
     }
   };
 

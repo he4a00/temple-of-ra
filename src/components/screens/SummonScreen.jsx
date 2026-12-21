@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BANNERS, DEITIES, DEITY_MAP, ELEMENTS, WEAPONS, SCROLLS, RARITY } from '../../data/gameData';
+import { GACHA_BALANCE } from '../../data/balance';
 import { state, saveState } from '../../core/state';
 import { getBanner, canPull, canClaimBeginnerSelector, getAmberNeededForPull, AMBER_PER_ANKH } from '../../gacha/gacha';
 import { getNetjerRevealFx } from '../../gacha/reveals';
@@ -13,6 +14,17 @@ import TempleModal from '../ui/TempleModal';
 
 const rarityColor = (r) => (r === 'mythic' ? '#ff8a5b' : r === 'legendary' ? '#f6d57a' : r === 'epic' ? '#c084fc' : r === 'rare' ? '#5eead4' : '#b7a387');
 
+function getHistoryAvatar(h, assets) {
+  if (!h?.name) return null;
+  const d = DEITIES.find((x) => x.name === h.name || x.id === h.id);
+  if (d) return assets['avatar_' + d.id] || assets['card_' + d.id];
+  const w = WEAPONS.find((x) => x.name === h.name || x.id === h.id);
+  if (w) return assets[w.art];
+  const s = SCROLLS.find((x) => x.name === h.name || x.id === h.id);
+  if (s) return assets[s.art];
+  return null;
+}
+
 export default function SummonScreen() {
   const { assets, refresh } = useGame();
   const [relicIdx, setRelicIdx] = useState(0);
@@ -20,6 +32,22 @@ export default function SummonScreen() {
   const [detailsTab, setDetailsTab] = useState('featured');
   const [loreOpen, setLoreOpen] = useState(false);
   const [confirmPullCount, setConfirmPullCount] = useState(null);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key !== 'x' && e.key !== 'X') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const el = document.getElementById('screen-summon');
+      if (!el || !el.classList.contains('active')) return;
+      e.preventDefault();
+      sfx.cardSelect();
+      window.__raBridge?.openScreen?.('exchange');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const b = getBanner(state.selectedBanner);
   const featuredDeity = b.id === 'featured' ? (DEITY_MAP[state.featuredTarget] || DEITY_MAP.ra) : DEITY_MAP.anubis;
@@ -38,7 +66,8 @@ export default function SummonScreen() {
     : (splashMap[b.id] || featSplash);
 
   const pityRec = (state.pity && state.pity[b.id]) || { epic: 0, hard: 0, guaranteed: false };
-  const hardPct = Math.min(100, Math.round(((pityRec.hard || 0) / 40) * 100));
+  const hardMax = GACHA_BALANCE.hardPity || 80;
+  const hardPct = Math.min(100, Math.round(((pityRec.hard || 0) / hardMax) * 100));
   const showBeginner = canClaimBeginnerSelector();
 
   const requestPull = (n) => {
@@ -61,17 +90,17 @@ export default function SummonScreen() {
   const pendingShortfall = confirmPullCount ? getAmberNeededForPull(confirmPullCount) : { shortAnkh: 0, amberCost: 0 };
   const rateRows = isRelic
     ? [
-        { key: 'mythic', label: 'Mythic Relic', rate: '3.4%' },
-        { key: 'legendary', label: 'Legendary Relic', rate: '8.6%' },
-        { key: 'epic', label: 'Epic Relic', rate: '28.0%' },
-        { key: 'rare', label: 'Rare Relic', rate: '60.0%' },
+        { key: 'mythic', label: 'Mythic Relic', rate: '0.6%' },
+        { key: 'legendary', label: 'Legendary Relic', rate: '0.9%' },
+        { key: 'epic', label: 'Epic Relic', rate: '12.5%' },
+        { key: 'rare', label: 'Rare Relic', rate: '86.0%' },
       ]
     : [
-        { key: 'mythic', label: b.id === 'featured' ? 'Mythic (Rate-Up)' : 'Mythic Netjer', rate: b.id === 'featured' ? '2.5%' : '1.0%' },
-        { key: 'legendary', label: b.id === 'featured' ? 'Legendary (50/50)' : 'Legendary Netjer', rate: b.id === 'featured' ? '5.5%' : '5.0%' },
-        { key: 'epic', label: 'Epic Netjer', rate: b.id === 'featured' ? '20.0%' : '18.0%' },
-        { key: 'rare', label: 'Rare Netjer', rate: '30.0%' },
-        { key: 'common', label: 'Common Netjer', rate: b.id === 'featured' ? '42.0%' : '46.0%' },
+        { key: 'mythic', label: b.id === 'featured' ? 'Mythic (Rate-Up)' : 'Mythic Netjer', rate: '0.6%' },
+        { key: 'legendary', label: b.id === 'featured' ? 'Legendary (50/50)' : 'Legendary Netjer', rate: '0.9%' },
+        { key: 'epic', label: 'Epic Netjer', rate: '12.5%' },
+        { key: 'rare', label: 'Rare Netjer', rate: '34.0%' },
+        { key: 'common', label: 'Common Netjer', rate: '52.0%' },
       ];
 
   const featuredFx = featuredDeity ? getNetjerRevealFx(featuredDeity.id, featuredDeity.rarity) : null;
@@ -105,6 +134,15 @@ export default function SummonScreen() {
           </aside>
 
           <div className="summon-top-right">
+            <button
+              type="button"
+              className="lore-fab-btn is-exchange"
+              onClick={() => { sfx.cardSelect(); window.__raBridge?.openScreen?.('exchange'); }}
+              title="Open Sacred Exchange (Hotkey: X)"
+            >
+              <span>Exchange →</span>
+              <kbd className="hotkey-kbd">X</kbd>
+            </button>
             {!isRelic && featuredDeity && (
               <button type="button" className="lore-fab-btn" onClick={() => { sfx.cardSelect(); setLoreOpen(true); }} title={`View ${featuredDeity.name} Lore`}>
                 <span className="lore-fab-ico">𓁹</span>
@@ -164,10 +202,19 @@ export default function SummonScreen() {
                     </button>
                   ))}
                 </div>
-                <div className="relic-focus" id="relicFocus">
-                  <span className="rf-rarity">{RARITY[activeRelic.rarity]?.label || ''}</span>
-                  <strong>{activeRelic.name}</strong>
-                  <p>{activeRelic.desc}</p>
+                <div className={`relic-focus-card r-${activeRelic.rarity}`} id="relicFocus">
+                  <div className="rfc-thumb">
+                    <img src={assets[activeRelic.art]} alt={activeRelic.name} />
+                  </div>
+                  <div className="rfc-body">
+                    <div className="rfc-head">
+                      <span className="rfc-pill" style={{ color: rarityColor(activeRelic.rarity), borderColor: rarityColor(activeRelic.rarity) }}>
+                        {RARITY[activeRelic.rarity]?.label || ''}
+                      </span>
+                      <strong>{activeRelic.name}</strong>
+                    </div>
+                    <p>{activeRelic.desc}</p>
+                  </div>
                 </div>
               </div>
             )}
@@ -178,7 +225,7 @@ export default function SummonScreen() {
               <div className="pity-stats">
                 <span>Epic+ <b id="bnrEpicPity">{pityRec.epic || 0}/10</b></span>
                 <span className="sep">|</span>
-                <span>Top-Tier <b id="bnrHardPity">{pityRec.hard || 0}/40</b></span>
+                <span>Top-Tier <b id="bnrHardPity">{pityRec.hard || 0}/{hardMax}</b></span>
                 {b.id === 'featured' && (
                   <>
                     <span className="sep">|</span>
@@ -194,7 +241,7 @@ export default function SummonScreen() {
                   Banner Details
                 </button>
               </div>
-              <div className="pity-track" title="Hard Pity Progress (40)">
+              <div className="pity-track" title={`Hard Pity Progress (${hardMax})`}>
                 <i id="bnrPityFill" style={{ width: `${hardPct}%` }} />
               </div>
             </div>
@@ -277,9 +324,10 @@ export default function SummonScreen() {
               ))}
             </div>
             <div className="bd-pity-info">
-              <div><strong>Soft Pity:</strong> Starts at pull 30 with escalating Top-Tier probability.</div>
-              <div><strong>Hard Pity:</strong> Guaranteed Legendary or Mythic at pull 40.</div>
-              <div><strong>Epic+ Guarantee:</strong> Guaranteed Epic or higher every 10 pulls.</div>
+              <div><strong>Base Top-Tier Rate:</strong> {GACHA_BALANCE.baseTopRate}% combined Mythic &amp; Legendary chance.</div>
+              <div><strong>Soft Pity:</strong> Starts at pull {GACHA_BALANCE.softPityStart} (+{GACHA_BALANCE.softPityStep}% Top-Tier probability per pull).</div>
+              <div><strong>Hard Pity:</strong> Guaranteed Legendary or Mythic at pull {hardMax}.</div>
+              <div><strong>Epic+ Guarantee:</strong> Guaranteed Epic or higher every {GACHA_BALANCE.epicPity} pulls.</div>
               <div><strong>50/50 Rule:</strong> Featured banner guarantees your selected Netjer on the next Top-Tier pull if you lose the 50/50.</div>
             </div>
           </div>
@@ -287,12 +335,18 @@ export default function SummonScreen() {
 
         {detailsTab === 'history' && (
           <div className="bd-history-list">
-            {state.pullHistory.length ? state.pullHistory.map((h, i) => (
-              <div key={i} className="bd-hist-row">
-                <span style={{ fontWeight: 700, color: rarityColor(h.rarity) }}>[{RARITY[h.rarity]?.label}] {h.name}</span>
-                <span style={{ color: 'var(--ivory-dim)' }}>{h.banner} • {h.time}</span>
-              </div>
-            )) : <p style={{ fontSize: 13, color: 'var(--ivory-dim)', padding: 12 }}>No Invocations recorded yet.</p>}
+            {state.pullHistory.length ? state.pullHistory.map((h, i) => {
+              const av = getHistoryAvatar(h, assets);
+              return (
+                <div key={i} className="bd-hist-row">
+                  <div className="bd-hist-left">
+                    {av && <img src={av} alt="" className={`bd-hist-av r-${h.rarity}`} />}
+                    <span style={{ fontWeight: 700, color: rarityColor(h.rarity) }}>[{RARITY[h.rarity]?.label}] {h.name}</span>
+                  </div>
+                  <span style={{ color: 'var(--ivory-dim)' }}>{h.banner} • {h.time}</span>
+                </div>
+              );
+            }) : <p style={{ fontSize: 13, color: 'var(--ivory-dim)', padding: 12 }}>No Invocations recorded yet.</p>}
           </div>
         )}
       </TempleModal>

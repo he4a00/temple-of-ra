@@ -72,8 +72,9 @@ describe('Temple of Ra — Core Systems', () => {
 
   it('keeps gacha pity thresholds and duplicate conversion consistent', () => {
     expect(GACHA_BALANCE.epicPity).toBe(10);
-    expect(GACHA_BALANCE.softPityStart).toBe(30);
-    expect(GACHA_BALANCE.hardPity).toBe(40);
+    expect(GACHA_BALANCE.softPityStart).toBe(65);
+    expect(GACHA_BALANCE.hardPity).toBe(80);
+    expect(GACHA_BALANCE.baseTopRate).toBe(1.5);
     const dup = grantDeityCopy('medjay');
     expect(dup.isNew).toBe(false);
     expect(state.deities.medjay.dups).toBe(1);

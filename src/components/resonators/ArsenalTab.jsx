@@ -579,14 +579,21 @@ export default function ArsenalTab({
                         setSelectedCanopicUid(owned.canopics?.[selectedCanopicSlot] || null);
                         sfx.coin();
                         window.__raBridge?.updateCurrencies();
-                        window.__raBridge?.showToast(`Salvaged ${res.count} vessel${res.count > 1 ? 's' : ''}: +${res.gold}G & +${res.dust}D`);
+                        window.__raShowRewardModal?.({
+                          kicker: 'CANOPIC SALVAGE',
+                          title: `Salvaged ${res.count} Vessel${res.count > 1 ? 's' : ''}`,
+                          subtitle: 'Unneeded Canopic vessels have been refined into Gold and Solar Essence.',
+                          items: [
+                            ...(res.gold ? [{ kind: 'gold', label: 'Solar Gold', amount: res.gold }] : []),
+                            ...(res.dust ? [{ kind: 'dust', label: 'Solar Essence', amount: res.dust }] : []),
+                          ],
+                        });
                       }
                     }}
                   >
                     Salvage ({salvageableCount})
                   </button>
                 ) : null}
-                <span className="dungeon-soon-pill" title="Canopic Dungeons coming soon">Dungeons Soon</span>
               </div>
             </div>
 
@@ -750,7 +757,15 @@ export default function ArsenalTab({
                             setSelectedCanopicUid(owned.canopics?.[selectedCanopicSlot] || null);
                             sfx.coin();
                             window.__raBridge?.updateCurrencies();
-                            window.__raBridge?.showToast(`Salvaged vessel: +${val.gold}G & +${val.dust}D`);
+                            window.__raShowRewardModal?.({
+                              kicker: 'CANOPIC SALVAGE',
+                              title: 'Vessel Salvaged',
+                              subtitle: 'The Canopic vessel has been refined into Gold and Solar Essence.',
+                              items: [
+                                ...(val.gold ? [{ kind: 'gold', label: 'Solar Gold', amount: val.gold }] : []),
+                                ...(val.dust ? [{ kind: 'dust', label: 'Solar Essence', amount: val.dust }] : []),
+                              ],
+                            });
                           }
                         }}
                       >

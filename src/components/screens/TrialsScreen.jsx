@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ELEMENTS, DEITY_MAP } from '../../data/gameData';
 import { CONSTELLATION_FLOORS, TRIAL_FLOORS } from '../../data/balance';
 import { CANOPIC_SET_MAP, CANOPIC_SLOT_MAP, STAT_META, fmtStatVal, canopicPieceArtKey } from '../../data/canopics';
-import { STAMINA_CONFIG, CANOPIC_CRYPTS, CRYPT_MAP, CRYPT_TIERS, getCryptTier } from '../../data/cryptData';
+import { STAMINA_CONFIG, CANOPIC_CRYPTS, CRYPT_MAP, CRYPT_TIERS, getCryptTier, getTreasuryYield } from '../../data/cryptData';
 import { state, saveState, calcSquadSekhem, calcStageRecSekhem, toggleLockCanopic, salvageCanopic } from '../../core/state';
 import { syncStamina, getStaminaNextTickSec, refillStaminaWithAmber, setCryptAttunement, selectCryptView, sweepCryptAsync, clearCryptPendingLoot } from '../../core/crypt';
 import { useGame } from '../../context/GameContext';
@@ -182,7 +182,7 @@ export default function TrialsScreen() {
                       <img src={assets[c.bannerKey]} alt="" className="ctb-thumb" />
                       <div className="ctb-copy">
                         <strong>{c.name}</strong>
-                        <small>{c.sets.map((s) => CANOPIC_SET_MAP[s]?.short).join(' & ')}</small>
+                        <small>{c.isResourceVault ? 'Gold • Dust • Amber' : c.sets.map((s) => CANOPIC_SET_MAP[s]?.short).join(' & ')}</small>
                       </div>
                     </button>
                   );
@@ -204,7 +204,11 @@ export default function TrialsScreen() {
                       <span className="ctt-roman">{t.roman}</span>
                       <div className="ctt-copy">
                         <strong>{t.name}</strong>
-                        <small>{t.dropSummary}</small>
+                        <small>
+                          {activeCrypt.isResourceVault
+                            ? `+${getTreasuryYield(t.tier).gold.toLocaleString()} Gold • +${getTreasuryYield(t.tier).dust.toLocaleString()} Dust`
+                            : t.dropSummary}
+                        </small>
                       </div>
                       {unlockedSweep && <span className="ctt-sweep">SWEEP</span>}
                     </button>
@@ -230,63 +234,97 @@ export default function TrialsScreen() {
                 <strong>{activeCrypt.lawName}:</strong> {activeCrypt.lawDesc}
               </div>
 
-              {/* ATTUNEMENT SEAL (65% RATE-UP) */}
-              <div className="cbs-section">
-                <div className="cbs-sec-head">
-                  <span className="cbs-attune-lbl">
-                    <img src={assets.ico_attune_seal} alt="" />
-                    Attunement Seal — 65% Set Rate-Up
-                  </span>
-                  <small>Click a vessel to attune</small>
-                </div>
-                <div className="crypt-attune-grid">
-                  {activeCrypt.sets.map((sid) => {
-                    const setObj = CANOPIC_SET_MAP[sid];
-                    const isAttuned = attunedSet === sid;
-                    return (
-                      <button
-                        key={sid}
-                        type="button"
-                        className={`crypt-set-card ${isAttuned ? 'is-attuned' : ''}`}
-                        style={{ '--set-col': setObj?.color || '#f2c45a' }}
-                        onClick={() => { setCryptAttunement(activeCrypt.id, sid); refresh(); }}
-                      >
-                        <img src={assets[setObj?.art]} alt={setObj?.name} className="crypt-set-jar" />
-                        <div className="crypt-set-copy">
-                          <div className="crypt-set-top">
-                            <strong>{setObj?.name}</strong>
-                            <span className={`crypt-rate-badge ${isAttuned ? 'is-up' : ''}`}>{isAttuned ? '65% ATTUNED' : '35%'}</span>
-                          </div>
-                          <small>2pc: {setObj?.bonus2}</small>
-                          <small>4pc: {setObj?.bonus4}</small>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* VISUAL SEGMENTED DROP-RATE BAR */}
-              <div className="cbs-section cbs-drop-box">
-                <div className="cbs-sec-head">
-                  <strong>Tier {activeTier.roman} Drop Yield — {activeTier.dropSummary}</strong>
-                  <div className="cbs-bonus-pills">
-                    <span><img src={assets.ico_gold} alt="" />+{activeTier.gold}</span>
-                    <span><img src={assets.ico_dust} alt="" />+{activeTier.dust}</span>
+              {activeCrypt.isResourceVault ? (
+                <div className="cbs-section cbs-drop-box">
+                  <div className="cbs-sec-head">
+                    <strong>Tier {activeTier.roman} Royal Vault Payout</strong>
+                    <small>Guaranteed per clear</small>
+                  </div>
+                  <div className="grm-grid" style={{ marginTop: 10 }}>
+                    <div className="grm-tile is-gold">
+                      <img src={assets.ico_gold} alt="" />
+                      <div>
+                        <strong>+{getTreasuryYield(activeTier.tier).gold.toLocaleString()}</strong>
+                        <span>Solar Gold</span>
+                      </div>
+                    </div>
+                    <div className="grm-tile is-dust">
+                      <img src={assets.ico_dust} alt="" />
+                      <div>
+                        <strong>+{getTreasuryYield(activeTier.tier).dust.toLocaleString()}</strong>
+                        <span>Solar Essence</span>
+                      </div>
+                    </div>
+                    <div className="grm-tile is-amber">
+                      <span className="grm-gem">◆</span>
+                      <div>
+                        <strong>+{getTreasuryYield(activeTier.tier).amber}</strong>
+                        <span>Solar Amber</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div className="drop-rate-bar">
-                  {rarePct > 0 && <div className="drb-seg is-rare" style={{ width: `${rarePct}%` }} title={`Rare ${rarePct}%`} />}
-                  {epicPct > 0 && <div className="drb-seg is-epic" style={{ width: `${epicPct}%` }} title={`Epic ${epicPct}%`} />}
-                  {legPct > 0 && <div className="drb-seg is-leg" style={{ width: `${legPct}%` }} title={`Legendary ${legPct}%`} />}
-                </div>
-                <div className="drop-rate-legend">
-                  {rarePct > 0 && <span className="drl-rare"><i /> Rare (3★) {rarePct}%</span>}
-                  {epicPct > 0 && <span className="drl-epic"><i /> Epic (4★) {epicPct}%</span>}
-                  {legPct > 0 && <span className="drl-leg"><i /> Legendary (5★) {legPct}%</span>}
-                  <span className="drl-note">{activeTier.ratesLabel}</span>
-                </div>
-              </div>
+              ) : (
+                <>
+                  {/* ATTUNEMENT SEAL (65% RATE-UP) */}
+                  <div className="cbs-section">
+                    <div className="cbs-sec-head">
+                      <span className="cbs-attune-lbl">
+                        <img src={assets.ico_attune_seal} alt="" />
+                        Attunement Seal — 65% Set Rate-Up
+                      </span>
+                      <small>Click a vessel to attune</small>
+                    </div>
+                    <div className="crypt-attune-grid">
+                      {activeCrypt.sets.map((sid) => {
+                        const setObj = CANOPIC_SET_MAP[sid];
+                        const isAttuned = attunedSet === sid;
+                        return (
+                          <button
+                            key={sid}
+                            type="button"
+                            className={`crypt-set-card ${isAttuned ? 'is-attuned' : ''}`}
+                            style={{ '--set-col': setObj?.color || '#f2c45a' }}
+                            onClick={() => { setCryptAttunement(activeCrypt.id, sid); refresh(); }}
+                          >
+                            <img src={assets[setObj?.art]} alt={setObj?.name} className="crypt-set-jar" />
+                            <div className="crypt-set-copy">
+                              <div className="crypt-set-top">
+                                <strong>{setObj?.name}</strong>
+                                <span className={`crypt-rate-badge ${isAttuned ? 'is-up' : ''}`}>{isAttuned ? '65% ATTUNED' : '35%'}</span>
+                              </div>
+                              <small>2pc: {setObj?.bonus2}</small>
+                              <small>4pc: {setObj?.bonus4}</small>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* VISUAL SEGMENTED DROP-RATE BAR */}
+                  <div className="cbs-section cbs-drop-box">
+                    <div className="cbs-sec-head">
+                      <strong>Tier {activeTier.roman} Drop Yield — {activeTier.dropSummary}</strong>
+                      <div className="cbs-bonus-pills">
+                        <span><img src={assets.ico_gold} alt="" />+{activeTier.gold}</span>
+                        <span><img src={assets.ico_dust} alt="" />+{activeTier.dust}</span>
+                      </div>
+                    </div>
+                    <div className="drop-rate-bar">
+                      {rarePct > 0 && <div className="drb-seg is-rare" style={{ width: `${rarePct}%` }} title={`Rare ${rarePct}%`} />}
+                      {epicPct > 0 && <div className="drb-seg is-epic" style={{ width: `${epicPct}%` }} title={`Epic ${epicPct}%`} />}
+                      {legPct > 0 && <div className="drb-seg is-leg" style={{ width: `${legPct}%` }} title={`Legendary ${legPct}%`} />}
+                    </div>
+                    <div className="drop-rate-legend">
+                      {rarePct > 0 && <span className="drl-rare"><i /> Rare (3★) {rarePct}%</span>}
+                      {epicPct > 0 && <span className="drl-epic"><i /> Epic (4★) {epicPct}%</span>}
+                      {legPct > 0 && <span className="drl-leg"><i /> Legendary (5★) {legPct}%</span>}
+                      <span className="drl-note">{activeTier.ratesLabel}</span>
+                    </div>
+                  </div>
+                </>
+              )}
 
               {/* PINNED LAUNCH & SWEEP FOOTER */}
               <div className="cbs-footer">
@@ -330,7 +368,33 @@ export default function TrialsScreen() {
               </div>
 
               <div className="crypt-loot-body">
-                {lootRelics.length === 0 ? (
+                {pendingLoot.isResourceVault ? (
+                  <div className="grm-grid" style={{ marginBottom: 14 }}>
+                    <div className="grm-tile is-gold">
+                      <img src={assets.ico_gold} alt="" />
+                      <div>
+                        <strong>+{pendingLoot.gold.toLocaleString()}</strong>
+                        <span>Solar Gold</span>
+                      </div>
+                    </div>
+                    <div className="grm-tile is-dust">
+                      <img src={assets.ico_dust} alt="" />
+                      <div>
+                        <strong>+{pendingLoot.dust.toLocaleString()}</strong>
+                        <span>Solar Essence</span>
+                      </div>
+                    </div>
+                    {pendingLoot.amber > 0 && (
+                      <div className="grm-tile is-amber">
+                        <span className="grm-gem">◆</span>
+                        <div>
+                          <strong>+{pendingLoot.amber}</strong>
+                          <span>Solar Amber</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : lootRelics.length === 0 ? (
                   <p className="modal-copy">All dropped relics have been salvaged into Gold &amp; Dust.</p>
                 ) : (
                   <div className="crypt-loot-grid">
@@ -384,14 +448,16 @@ export default function TrialsScreen() {
                 )}
 
                 <div className="crypt-loot-footer">
-                  <button
-                    type="button"
-                    className="brass-btn danger-btn"
-                    disabled={unlockedLootCount === 0}
-                    onClick={handleSalvageUnlocked}
-                  >
-                    Salvage Unlocked ({unlockedLootCount})
-                  </button>
+                  {!pendingLoot.isResourceVault ? (
+                    <button
+                      type="button"
+                      className="brass-btn danger-btn"
+                      disabled={unlockedLootCount === 0}
+                      onClick={handleSalvageUnlocked}
+                    >
+                      Salvage Unlocked ({unlockedLootCount})
+                    </button>
+                  ) : <span />}
                   <div className="crypt-loot-footer-right">
                     {canSweep && (
                       <button type="button" className="brass-btn" onClick={() => handleSweep(1)}>

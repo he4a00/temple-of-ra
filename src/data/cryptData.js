@@ -39,7 +39,35 @@ export const CANOPIC_CRYPTS = [
       { type: 'jackal', name: 'Nile Jackal', el: 'nile', hp: 540, atk: 92 },
     ],
   },
+  {
+    id: 'treasury',
+    name: 'Treasury of the Pharaoh',
+    subtitle: 'Royal Vault of Gold & Essence',
+    bannerKey: 'lab_bazaar_duat',
+    isResourceVault: true,
+    sets: [],
+    lawId: 'treasury',
+    lawName: "Tomb Law — Pharaoh's Tithe",
+    lawDesc: 'Every Card Merge grants +15% Resonance Charge and boosts squad Crit DMG by +20%.',
+    accent: '#f5b841',
+    enemies: [
+      { type: 'colossus', name: 'Gilded Vault Guardian', el: 'sun', hp: 1080, atk: 102, isBoss: true },
+      { type: 'scarab', name: 'Aureus Scarab', el: 'flame', hp: 520, atk: 84 },
+    ],
+  },
 ];
+
+export const TREASURY_YIELDS = {
+  1: { gold: 900, dust: 450, amber: 15 },
+  2: { gold: 1500, dust: 780, amber: 25 },
+  3: { gold: 2400, dust: 1250, amber: 40 },
+  4: { gold: 3400, dust: 1800, amber: 60 },
+  5: { gold: 4500, dust: 2400, amber: 85 },
+};
+
+export function getTreasuryYield(tier) {
+  return TREASURY_YIELDS[tier] || TREASURY_YIELDS[1];
+}
 
 export const CRYPT_MAP = Object.fromEntries(CANOPIC_CRYPTS.map((c) => [c.id, c]));
 

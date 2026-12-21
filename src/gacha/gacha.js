@@ -70,7 +70,7 @@ function rollSingle(banner) {
     let rarity = 'common';
     let item = null;
     const isFeat = banner.id === 'featured';
-    const topRate = (isFeat ? 8.0 : 6.0) + softBonus;
+    const topRate = (GACHA_BALANCE.baseTopRate || 1.5) + softBonus;
 
     if (pt.hard >= GACHA_BALANCE.hardPity || r < topRate) {
       if (isFeat) {
@@ -106,7 +106,7 @@ function rollSingle(banner) {
   } else {
     const list = banner.type === 'weapon' ? WEAPONS : SCROLLS;
     let rarity = 'rare';
-    const topRate = 12.0 + softBonus;
+    const topRate = (GACHA_BALANCE.baseTopRate || 1.5) + softBonus;
     if (pt.hard >= GACHA_BALANCE.hardPity || r < topRate) rarity = Math.random() < 0.28 ? 'mythic' : 'legendary';
     else if (pt.epic >= GACHA_BALANCE.epicPity || r < topRate + 28) rarity = 'epic';
 

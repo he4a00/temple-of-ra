@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { auth } from '@clerk/nextjs/server';
 import { getSql } from '../../../../lib/db';
 import { rollCanopicRelic } from '../../../../data/canopics';
-import { STAMINA_CONFIG, CRYPT_MAP, getCryptTier } from '../../../../data/cryptData';
+import { STAMINA_CONFIG, CRYPT_MAP, getCryptTier, getTreasuryYield } from '../../../../data/cryptData';
 
 function secureRand() {
   return crypto.randomBytes(4).readUInt32BE(0) / 0x100000000;
@@ -86,30 +86,41 @@ export async function POST(req) {
     const relics = [];
     let gold = 0;
     let dust = 0;
-    for (let i = 0; i < runs; i++) {
-      gold += tier.gold;
-      dust += tier.dust;
-      tier.rolls.forEach((slot) => {
-        if (secureRand() <= slot.chance) {
-          const rarity = pickRarity(slot.weights);
-          const setId = pickCryptSet(crypt, attuned);
-          const relic = rollCanopicRelic({ setId, rarity });
-          st.canopics.unshift(relic);
-          relics.push(relic);
-        }
-      });
+    let amber = 0;
+    if (crypt.isResourceVault) {
+      const ty = getTreasuryYield(tier.tier);
+      gold = ty.gold * runs;
+      dust = ty.dust * runs;
+      amber = ty.amber * runs;
+    } else {
+      for (let i = 0; i < runs; i++) {
+        gold += tier.gold;
+        dust += tier.dust;
+        tier.rolls.forEach((slot) => {
+          if (secureRand() <= slot.chance) {
+            const rarity = pickRarity(slot.weights);
+            const setId = pickCryptSet(crypt, attuned);
+            const relic = rollCanopicRelic({ setId, rarity });
+            st.canopics.unshift(relic);
+            relics.push(relic);
+          }
+        });
+      }
     }
 
     st.gold = (st.gold || 0) + gold;
     st.dust = (st.dust || 0) + dust;
+    if (amber > 0) st.solarAmber = (st.solarAmber || 0) + amber;
     const loot = {
       cryptId: crypt.id,
       cryptName: crypt.name,
+      isResourceVault: !!crypt.isResourceVault,
       tier: tier.tier,
       tierRoman: tier.roman,
       runs,
       gold,
       dust,
+      amber,
       relicUids: relics.map((r) => r.uid),
       serverVerified: true,
     };
