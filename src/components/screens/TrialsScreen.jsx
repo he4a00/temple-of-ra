@@ -280,7 +280,7 @@ export default function TrialsScreen() {
                       </div>
                     </div>
                     <div className="grm-tile is-amber">
-                      <span className="grm-gem">◆</span>
+                      <img src={assets.ico_amber} alt="" />
                       <div>
                         <strong>+{getTreasuryYield(activeTier.tier).amber}</strong>
                         <span>Solar Amber</span>
@@ -410,7 +410,7 @@ export default function TrialsScreen() {
                     </div>
                     {pendingLoot.amber > 0 && (
                       <div className="grm-tile is-amber">
-                        <span className="grm-gem">◆</span>
+                        <img src={assets.ico_amber} alt="" />
                         <div>
                           <strong>+{pendingLoot.amber}</strong>
                           <span>Solar Amber</span>
@@ -813,7 +813,7 @@ export default function TrialsScreen() {
               <div className="reward-tile"><img src={assets.ico_gold} alt="" /><div><strong>+{fl.gold.toLocaleString()}</strong><span>Solar Gold</span></div></div>
               <div className="reward-tile"><img src={assets.ico_dust} alt="" /><div><strong>+{fl.dust.toLocaleString()}</strong><span>Solar Essence</span></div></div>
               <div className="reward-tile"><img src={assets.ico_ankh} alt="" /><div><strong>+{fl.ankh}</strong><span>Royal Ankh</span></div></div>
-              <div className="reward-tile"><span className="amber-gem-ico lg" aria-hidden="true">◆</span><div><strong>+{fl.scarab * 8}</strong><span>Solar Amber</span></div></div>
+              <div className="reward-tile"><img src={assets.ico_amber} alt="" /><div><strong>+{fl.scarab * 8}</strong><span>Solar Amber</span></div></div>
             </div>
           </div>
 

@@ -59,6 +59,7 @@ export const ASSETS = {
   scr_scarab: '/art/scr_scarab.webp',
   scr_eclipse: '/art/scr_eclipse.webp',
   ico_gold: '/art/ico_gold.webp',
+  ico_amber: '/art/ico_amber.webp',
   ico_ankh: '/art/ico_ankh.webp',
   ico_dust: '/art/ico_dust.webp',
   ico_scarab: '/art/ico_scarab.webp',

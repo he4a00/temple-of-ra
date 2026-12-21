@@ -253,7 +253,7 @@ export default function SummonScreen() {
                   {(state.ankh || 0) >= 1 ? (
                     <><img src={assets.ico_ankh} className="cur-img sm" alt="" /> 1 Ankh</>
                   ) : (
-                    <><span className="amber-gem-ico">◆</span> {AMBER_PER_ANKH} Amber</>
+                    <><img src={assets.ico_amber} className="cur-img sm" alt="" /> {AMBER_PER_ANKH} Amber</>
                   )}
                 </small>
               </button>
@@ -263,7 +263,7 @@ export default function SummonScreen() {
                   {(state.ankh || 0) >= 10 ? (
                     <><img src={assets.ico_ankh} className="cur-img sm" alt="" /> 10 Ankh</>
                   ) : (
-                    <><span className="amber-gem-ico">◆</span> {getAmberNeededForPull(10).amberCost.toLocaleString()} Amber</>
+                    <><img src={assets.ico_amber} className="cur-img sm" alt="" /> {getAmberNeededForPull(10).amberCost.toLocaleString()} Amber</>
                   )}
                 </small>
               </button>
@@ -394,7 +394,7 @@ export default function SummonScreen() {
           You need <strong>{pendingShortfall.shortAnkh}</strong> more Royal Ankh Seal{pendingShortfall.shortAnkh > 1 ? 's' : ''} to perform this Invocation.
         </p>
         <div className="amber-convert-box">
-          <div><span className="amber-gem-ico">◆</span> <strong>{pendingShortfall.amberCost.toLocaleString()}</strong> Solar Amber</div>
+          <div><img src={assets.ico_amber} className="cur-img sm" alt="" /> <strong>{pendingShortfall.amberCost.toLocaleString()}</strong> Solar Amber</div>
           <span className="amber-arrow">→</span>
           <div><img src={assets.ico_ankh} className="cur-img sm" alt="" /> <strong>{pendingShortfall.shortAnkh}</strong> Royal Ankh Seal{pendingShortfall.shortAnkh > 1 ? 's' : ''}</div>
         </div>

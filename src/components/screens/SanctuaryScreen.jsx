@@ -66,7 +66,7 @@ export default function SanctuaryScreen() {
         </div>
         <div className="cur-row">
           <div className="cur-pill" title="Solar Gold (Upgrades & Leveling)"><img src={assets.ico_gold} className="cur-img" alt="" /><span>{state.gold.toLocaleString()}</span></div>
-          <div className="cur-pill cur-amber" title="Solar Amber (160 = 1 Royal Ankh Seal)"><span className="amber-gem-ico" aria-hidden="true">◆</span><span>{(state.solarAmber || 0).toLocaleString()}</span></div>
+          <div className="cur-pill cur-amber" title="Solar Amber (160 = 1 Royal Ankh Seal)"><img src={assets.ico_amber} className="cur-img" alt="" /><span>{(state.solarAmber || 0).toLocaleString()}</span></div>
           <div className="cur-pill" title="Royal Ankh Seals"><img src={assets.ico_ankh} className="cur-img" alt="" /><span>{state.ankh.toLocaleString()}</span></div>
           <div className="cur-pill" title="Solar Essence (EXP for Netjer & Weapons)"><img src={assets.ico_dust} className="cur-img" alt="" /><span>{state.dust.toLocaleString()}</span></div>
           <AccountBadge />

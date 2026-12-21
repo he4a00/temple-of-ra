@@ -368,7 +368,7 @@ export default function CampaignScreen() {
               <div><strong>+{sweepResult.dust.toLocaleString()}</strong><span>Solar Essence</span></div>
             </div>
             <div className="reward-tile">
-              <span className="amber-gem-ico lg" aria-hidden="true">◆</span>
+              <img src={assets.ico_amber} alt="" />
               <div><strong>+{sweepResult.amber}</strong><span>Solar Amber</span></div>
             </div>
           </div>
