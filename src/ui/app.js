@@ -6,7 +6,7 @@ import { STORY_ACTS, STORY_ACT_LIST, LORE_CODEX, LORE_MAP, STORY_GUESTS } from '
 import { INSIGHT_TIERS, PYRAMID_TIERS, GEAR_LEVEL, DEITY_LEVEL, COMBAT_BALANCE, TRIAL_FLOORS, GACHA_BALANCE } from '../data/balance.js';
 import { CANOPIC_SETS, CANOPIC_SLOTS, CANOPIC_SET_MAP, STAT_META, fmtStatVal, calcCanopicStats, calcCanopicNextMainVal, calcCanopicEnhanceCost, calcCanopicEnhanceMultiCost, calcCanopicSalvageValue, canopicPieceArtKey } from '../data/canopics.js';
 import {
-  state, loadState, saveState, resetState,
+  state, loadState, saveState, resetState, SAVE_KEY,
   getTributePending, claimTribute, calcDeityStats,
   calcSekhem, calcSquadSekhem, calcStageRecSekhem,
   grantDeityCopy, grantWeaponCopy, moveSquadSlot,
@@ -24,7 +24,7 @@ import { elementIcon, roleIcon, skillEmblemSvg, uiIcon, obeliskMilestoneIcon, se
 
 import { completeLabyrinthCombat } from '../core/labyrinth.js';
 import { PATRON_PATHS } from '../data/labyrinthData.js';
-import { completeCryptBattle, focusCryptForSet } from '../core/crypt.js';
+import { completeCryptBattleAsync, focusCryptForSet } from '../core/crypt.js';
 export function bootApp(ASSETS) {
   window.__raBridge = {
     openScreen: (name) => openScreen(name),
@@ -1868,13 +1868,12 @@ export function bootApp(ASSETS) {
   function showBattleReport(sum) {
     if (sum.mode === 'crypt') {
       showCardTooltip(null);
-      completeCryptBattle({
+      completeCryptBattleAsync({
         won: sum.won,
         anyDied: sum.anyDied,
         cryptId: sum.cryptData?.cryptId || 'sun_king',
         tier: sum.cryptData?.tier || 1,
-      });
-      openScreen('trials');
+      }).finally(() => openScreen('trials'));
       return;
     }
     if (sum.mode === 'labyrinth') {
@@ -2474,9 +2473,34 @@ export function bootApp(ASSETS) {
     document.getElementById('revealOverlay').classList.add('show');
   }
 
-  function triggerSummon(n, opts = {}) {
+  async function triggerSummon(n, opts = {}) {
     sfx.unlock();
-    const res = performSummon(state.selectedBanner, n, opts);
+    let res = null;
+    if (typeof window !== 'undefined' && window.__raSignedIn) {
+      try {
+        const resp = await fetch('/api/summon', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bannerId: state.selectedBanner,
+            count: n,
+            featuredTarget: state.featuredTarget,
+            fallbackState: state,
+          }),
+        });
+        const data = await resp.json();
+        if (resp.ok && data?.state && Array.isArray(data?.results)) {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(data.state));
+          loadState();
+          saveState();
+          const highest = data.results.reduce((best, p) => (RARITY[p.rarity].order > RARITY[best].order ? p.rarity : best), 'common');
+          res = { pulls: data.results, highest };
+        }
+      } catch {
+        // Fallback to local roller if offline
+      }
+    }
+    if (!res) res = performSummon(state.selectedBanner, n, opts);
     if (!res) return;
     lastPullN = n;
     pendingPulls = res.pulls;

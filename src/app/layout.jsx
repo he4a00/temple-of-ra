@@ -1,3 +1,4 @@
+import { ClerkProvider } from '@clerk/nextjs';
 import '../ui/styles.css';
 
 export const metadata = {
@@ -22,7 +23,8 @@ export const viewport = {
 };
 
 export default function RootLayout({ children }) {
-  return (
+  const hasClerk = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+  const content = (
     <html lang="en">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -35,4 +37,5 @@ export default function RootLayout({ children }) {
       <body>{children}</body>
     </html>
   );
+  return hasClerk ? <ClerkProvider>{content}</ClerkProvider> : content;
 }

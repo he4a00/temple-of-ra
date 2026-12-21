@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGame } from '../../context/GameContext';
 import { DEITY_MAP } from '../../data/gameData';
 import { ASSETS } from '../../data/assets';
@@ -83,6 +83,20 @@ export default function LabyrinthScreen() {
   const osirisPerks = computeOsirisPerks();
 
   const [subTab, setSubTab] = useState('expedition'); // 'expedition' | 'osiris' | 'weekly'
+  const [lbEntries, setLbEntries] = useState([]);
+  const [lbLoading, setLbLoading] = useState(false);
+
+  useEffect(() => {
+    if (subTab !== 'weekly') return;
+    let cancelled = false;
+    setLbLoading(true);
+    fetch(`/api/leaderboard${weekly.weekKey ? `?week=${encodeURIComponent(weekly.weekKey)}` : ''}`)
+      .then((r) => (r.ok ? r.json() : { entries: [] }))
+      .then((d) => { if (!cancelled) setLbEntries(Array.isArray(d.entries) ? d.entries : []); })
+      .catch(() => { if (!cancelled) setLbEntries([]); })
+      .finally(() => { if (!cancelled) setLbLoading(false); });
+    return () => { cancelled = true; };
+  }, [subTab, weekly.weekKey]);
   const [selectedStarId, setSelectedStarId] = useState('osiris_root');
   const [selectedDiff, setSelectedDiff] = useState(1);
   const [selectedPath, setSelectedPath] = useState('ra');
@@ -376,6 +390,36 @@ export default function LabyrinthScreen() {
                 )}
               </div>
             </div>
+
+            {/* LIVE WEEKLY DUAT LEADERBOARD (NEON POSTGRES) */}
+            <div className="duat-lb-section">
+              <div className="duat-lb-head">
+                <div className="header-kicker">GLOBAL HALL OF KEEPERS • {weekly.weekKey || 'THIS WEEK'}</div>
+                <span className="duat-lb-sub">Sign in on Sanctuary to record your Weekly Duat score</span>
+              </div>
+              {lbLoading ? (
+                <div className="duat-lb-empty">Consulting the Archives of Ma&apos;at…</div>
+              ) : lbEntries.length === 0 ? (
+                <div className="duat-lb-empty">No signed-in Keepers ranked this week yet — sign in &amp; clear a Gate to claim Rank #1!</div>
+              ) : (
+                <div className="duat-lb-list">
+                  {lbEntries.slice(0, 10).map((row, idx) => (
+                    <div key={row.user_id} className={`duat-lb-row ${idx < 3 ? `is-top-${idx + 1}` : ''}`}>
+                      <span className="dlb-rank">#{idx + 1}</span>
+                      <img src={ASSETS[`card_${row.avatar_deity}`] || ASSETS.card_medjay} alt="" className="dlb-avatar" />
+                      <div className="dlb-name">
+                        <strong>{row.display_name}</strong>
+                        <small>Gate {['I', 'II', 'III', 'IV', 'V'][(row.difficulty || 1) - 1] || 'I'} • {PATRON_PATHS[row.patron_path]?.name || 'Path of Ra'}</small>
+                      </div>
+                      <div className="dlb-score">
+                        <strong>{Number(row.weekly_points || 0).toLocaleString()} PTS</strong>
+                        <small>Best Run: {Number(row.best_score || 0).toLocaleString()}</small>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
         {acquisitionModalEl}
@@ -460,6 +504,36 @@ export default function LabyrinthScreen() {
                   </div>
                 );
               })}
+            </div>
+
+            {/* LIVE WEEKLY DUAT LEADERBOARD (NEON POSTGRES) */}
+            <div className="duat-lb-section">
+              <div className="duat-lb-head">
+                <div className="header-kicker">GLOBAL HALL OF KEEPERS • {weekly.weekKey || 'THIS WEEK'}</div>
+                <span className="duat-lb-sub">Sign in on Sanctuary to record your Weekly Duat score</span>
+              </div>
+              {lbLoading ? (
+                <div className="duat-lb-empty">Consulting the Archives of Ma&apos;at…</div>
+              ) : lbEntries.length === 0 ? (
+                <div className="duat-lb-empty">No signed-in Keepers ranked this week yet — sign in &amp; clear a Gate to claim Rank #1!</div>
+              ) : (
+                <div className="duat-lb-list">
+                  {lbEntries.slice(0, 10).map((row, idx) => (
+                    <div key={row.user_id} className={`duat-lb-row ${idx < 3 ? `is-top-${idx + 1}` : ''}`}>
+                      <span className="dlb-rank">#{idx + 1}</span>
+                      <img src={ASSETS[`card_${row.avatar_deity}`] || ASSETS.card_medjay} alt="" className="dlb-avatar" />
+                      <div className="dlb-name">
+                        <strong>{row.display_name}</strong>
+                        <small>Gate {['I', 'II', 'III', 'IV', 'V'][(row.difficulty || 1) - 1] || 'I'} • {PATRON_PATHS[row.patron_path]?.name || 'Path of Ra'}</small>
+                      </div>
+                      <div className="dlb-score">
+                        <strong>{Number(row.weekly_points || 0).toLocaleString()} PTS</strong>
+                        <small>Best Run: {Number(row.best_score || 0).toLocaleString()}</small>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

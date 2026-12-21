@@ -8,6 +8,7 @@ import { useGame } from '../../context/GameContext';
 import { sfx } from '../../audio/sound';
 import { elementIcon, sekhemIcon } from '../../ui/icons';
 import SvgIcon from '../resonators/SvgIcon';
+import { AccountBadge } from '../CloudSync';
 
 export default function SanctuaryScreen() {
   const { assets } = useGame();
@@ -68,6 +69,7 @@ export default function SanctuaryScreen() {
           <div className="cur-pill cur-amber" title="Solar Amber (160 = 1 Royal Ankh Seal)"><span className="amber-gem-ico" aria-hidden="true">◆</span><span>{(state.solarAmber || 0).toLocaleString()}</span></div>
           <div className="cur-pill" title="Royal Ankh Seals"><img src={assets.ico_ankh} className="cur-img" alt="" /><span>{state.ankh.toLocaleString()}</span></div>
           <div className="cur-pill" title="Solar Essence (EXP for Netjer & Weapons)"><img src={assets.ico_dust} className="cur-img" alt="" /><span>{state.dust.toLocaleString()}</span></div>
+          <AccountBadge />
           <button type="button" className="nav-chip icon-chip" title="Inspect Art (Hide UI)" onClick={(e) => { e.stopPropagation(); sfx.cardSelect(); setCleanView(true); }}>
             <svg className="ra-ico ui-ico eye" viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
               <path d="M2.2 12s3.7-6 9.8-6 9.8 6 9.8 6-3.7 6-9.8 6-9.8-6-9.8-6z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />

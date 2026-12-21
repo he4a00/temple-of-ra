@@ -1,5 +1,5 @@
 // Canopic Crypts — Solar Stamina, Attunement Seal, Loot Roller & Quick-Sweep
-import { state, saveState } from './state.js';
+import { state, loadState, saveState, SAVE_KEY } from './state.js';
 import { rollCanopicRelic } from '../data/canopics.js';
 import { STAMINA_CONFIG, CRYPT_MAP, getCryptTier, getCryptForSet } from '../data/cryptData.js';
 
@@ -175,4 +175,67 @@ export function clearCryptPendingLoot() {
   const cr = ensureCryptState();
   cr.pendingLoot = null;
   saveState();
+}
+
+export async function sweepCryptAsync(cryptId, tierNum, count = 1) {
+  if (typeof window !== 'undefined' && window.__raSignedIn) {
+    try {
+      const cr = ensureCryptState();
+      const resp = await fetch('/api/crypt/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cryptId,
+          tier: tierNum,
+          runs: count,
+          isSweep: true,
+          attunedSet: cr.attune?.[cryptId],
+          fallbackState: state,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) return { ok: false, msg: data?.error || 'Quick-Sweep failed.' };
+      if (data?.state) {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data.state));
+        loadState();
+        saveState();
+      }
+      return { ok: true, loot: data.loot, serverVerified: true };
+    } catch {
+      return sweepCrypt(cryptId, tierNum, count);
+    }
+  }
+  return sweepCrypt(cryptId, tierNum, count);
+}
+
+export async function completeCryptBattleAsync({ won, anyDied, cryptId, tier }) {
+  if (!won) return completeCryptBattle({ won: false, anyDied, cryptId, tier });
+  if (typeof window !== 'undefined' && window.__raSignedIn) {
+    try {
+      const cr = ensureCryptState();
+      const resp = await fetch('/api/crypt/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cryptId,
+          tier,
+          runs: 1,
+          isSweep: false,
+          anyDied: !!anyDied,
+          attunedSet: cr.attune?.[cryptId],
+          fallbackState: state,
+        }),
+      });
+      const data = await resp.json();
+      if (resp.ok && data?.state) {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data.state));
+        loadState();
+        saveState();
+        return { won: true, loot: data.loot, serverVerified: true };
+      }
+    } catch {
+      // Fallback to local roll if offline
+    }
+  }
+  return completeCryptBattle({ won, anyDied, cryptId, tier });
 }

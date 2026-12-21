@@ -6,7 +6,7 @@ import { CONSTELLATION_FLOORS, TRIAL_FLOORS } from '../../data/balance';
 import { CANOPIC_SET_MAP, CANOPIC_SLOT_MAP, STAT_META, fmtStatVal, canopicPieceArtKey } from '../../data/canopics';
 import { STAMINA_CONFIG, CANOPIC_CRYPTS, CRYPT_MAP, CRYPT_TIERS, getCryptTier } from '../../data/cryptData';
 import { state, saveState, calcSquadSekhem, calcStageRecSekhem, toggleLockCanopic, salvageCanopic } from '../../core/state';
-import { syncStamina, getStaminaNextTickSec, refillStaminaWithAmber, setCryptAttunement, selectCryptView, sweepCrypt, clearCryptPendingLoot } from '../../core/crypt';
+import { syncStamina, getStaminaNextTickSec, refillStaminaWithAmber, setCryptAttunement, selectCryptView, sweepCryptAsync, clearCryptPendingLoot } from '../../core/crypt';
 import { useGame } from '../../context/GameContext';
 import { sfx } from '../../audio/sound';
 import { elementIcon, uiIcon, sekhemIcon, starIcon, lockIcon, salvageIcon } from '../../ui/icons';
@@ -125,8 +125,8 @@ export default function TrialsScreen() {
       window.__raBridge?.startCryptBattle?.(activeCrypt.id, activeTier.tier);
     };
 
-    const handleSweep = (count) => {
-      const res = sweepCrypt(activeCrypt.id, activeTier.tier, count);
+    const handleSweep = async (count) => {
+      const res = await sweepCryptAsync(activeCrypt.id, activeTier.tier, count);
       if (!res.ok) {
         if ((state.stamina || 0) < STAMINA_CONFIG.runCost * count) setRefillOpen(true);
         else setNotice({ title: 'Quick-Sweep Locked', msg: res.msg });
