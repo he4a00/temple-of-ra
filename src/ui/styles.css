@@ -8786,7 +8786,7 @@ small .el-ico.is-custom-el {
 .summon-splash-bg,
 .summon-splash-bg.relic-mode {
   background-color: #090705 !important;
-  background-size: contain !important;
+  background-size: 100% 100% !important;
   background-position: center center !important;
   background-repeat: no-repeat !important;
   transform: none !important;
