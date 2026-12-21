@@ -598,6 +598,7 @@ export default function LabyrinthScreen() {
                     className={`lab-gate-tab ${active ? 'is-selected' : ''} ${locked ? 'is-locked' : ''}`}
                     onClick={() => setSelectedDiff(d.tier)}
                   >
+                    <span className="lgt-art" style={{ backgroundImage: `url(${ASSETS['lab_gate_' + d.tier]})` }} />
                     <span className="lgt-roman">{d.roman}</span>
                     <div className="lgt-copy">
                       <strong>{d.name}</strong>

@@ -8505,3 +8505,72 @@ small .el-ico.is-custom-el {
   padding-top: 14px;
   border-top: 1px solid rgba(201, 154, 66, 0.22);
 }
+
+
+/* Bespoke Kemetic Obelisk Stele Gate Selector */
+.lab-gate-rail {
+  width: 292px !important;
+  gap: 9px !important;
+}
+.lab-gate-tab {
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px !important;
+  border: 1px solid rgba(201, 154, 66, 0.28) !important;
+  border-left: 3px solid rgba(201, 154, 66, 0.35) !important;
+  background: linear-gradient(95deg, rgba(14, 10, 7, 0.94) 0%, rgba(14, 10, 7, 0.78) 65%, rgba(14, 10, 7, 0.55) 100%) !important;
+  padding: 12px 15px !important;
+}
+.lgt-art {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.22;
+  mask-image: linear-gradient(90deg, transparent 22%, rgba(0,0,0,0.85) 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 22%, rgba(0,0,0,0.85) 100%);
+  transition: opacity 0.22s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+.lab-gate-tab:hover:not(:disabled) .lgt-art {
+  opacity: 0.38;
+  transform: scale(1.04);
+}
+.lab-gate-tab.is-selected {
+  border-color: rgba(242, 196, 90, 0.72) !important;
+  border-left: 3px solid #f6d57a !important;
+  box-shadow: 0 0 24px rgba(242, 196, 90, 0.22), inset 0 0 18px rgba(242, 196, 90, 0.08) !important;
+}
+.lab-gate-tab.is-selected .lgt-art {
+  opacity: 0.52;
+}
+.lgt-roman {
+  position: relative;
+  z-index: 1;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 0 !important;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  background: linear-gradient(145deg, rgba(201, 154, 66, 0.34), rgba(14, 10, 7, 0.95)) !important;
+  border: none !important;
+  margin: 0 2px;
+}
+.lgt-roman::before {
+  content: none;
+}
+.lab-gate-tab .lgt-roman {
+  font-size: 11.5px;
+}
+.lgt-copy {
+  position: relative;
+  z-index: 1;
+}
+.lgt-copy strong {
+  font-family: var(--font-display) !important;
+  font-size: 14px !important;
+  letter-spacing: 0.03em;
+  color: #f6e7c6 !important;
+}
+.lab-gate-tab.is-selected .lgt-copy strong {
+  color: #f6d57a !important;
+}
