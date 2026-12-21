@@ -8154,3 +8154,60 @@ small .el-ico.is-custom-el {
 @media (max-width: 720px) {
   .dl-grid, .dl-selector-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Redesigned Featured Pool Cards — Clean Edge-to-Edge Portrait Framing */
+.bd-featured-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important;
+  gap: 12px !important;
+}
+.bd-unit-card {
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+  background: #0d0a07 !important;
+  border: 1px solid rgba(201, 154, 66, 0.28) !important;
+  padding: 0 !important;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.bd-unit-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(242, 196, 90, 0.65) !important;
+}
+.bd-unit-card.r-mythic { border-color: rgba(255, 138, 91, 0.65) !important; }
+.bd-unit-card.r-legendary { border-color: rgba(246, 213, 122, 0.6) !important; }
+.bd-unit-card.r-epic { border-color: rgba(192, 132, 252, 0.5) !important; }
+.bd-unit-card > img {
+  width: 100% !important;
+  aspect-ratio: 3 / 4 !important;
+  height: auto !important;
+  object-fit: cover !important;
+  object-position: center 15% !important;
+  background: #0d0a07 !important;
+  padding: 0 !important;
+  display: block;
+}
+.bd-unit-meta {
+  padding: 10px 12px 12px !important;
+  background: linear-gradient(180deg, rgba(14, 10, 7, 0.96), rgba(9, 7, 5, 0.99)) !important;
+  border-top: 1px solid rgba(201, 154, 66, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.bd-unit-meta strong {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  color: #f4ebd8;
+  line-height: 1.2;
+}
+.bd-unit-meta small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
