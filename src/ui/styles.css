@@ -8270,9 +8270,11 @@ small .el-ico.is-custom-el {
 
 
 /* Wider, UX-Friendly Squad Picker Modal + Auto-Select Toolbar */
-#squadPickerOverlay .modal-card {
-  width: min(860px, 94vw) !important;
-  max-width: 860px !important;
+#squadPickerOverlay .ledger-modal {
+  width: min(980px, 94vw) !important;
+  max-width: 980px !important;
+  max-height: 82vh !important;
+  overflow-y: auto !important;
 }
 .sq-picker-toolbar {
   display: flex;
