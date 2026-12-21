@@ -232,6 +232,150 @@ export const DEITIES = [
     },
     passive: { name: 'Sovereign of Light', desc: 'All allies deal +18% bonus damage while Ra is in the squad.' },
   },
+  {
+    id: 'scribe', name: 'Nile Scribe', title: 'Keeper of the Delta Scrolls', role: 'Mystic', element: 'nile', rarity: 'rare',
+    art: 'deity_scribe', sigWeapon: null,
+    baseHp: 465, baseAtk: 84,
+    quotes: [
+      'Every drop of the Nile remembers the names of the gods.',
+      'Ink and river-water both carve destiny into stone.',
+      'Read the tide before you strike, and victory is already written.',
+    ],
+    cards: [
+      {
+        id: 'scribe_1', name: 'Papyrus Surge', type: 'attack', target: 'single',
+        mult: [1.20, 1.80, 2.65],
+        effect: { 1: { status: 'armor_break', dur: 1 }, 2: { status: 'armor_break', dur: 2 }, 3: { status: 'armor_break', dur: 2 } },
+        desc: [
+          'Deals 120% ATK Nile DMG & Armor Break (1T).',
+          'Deals 180% ATK Nile DMG & Armor Break (2T).',
+          'Deals 265% ATK Nile DMG & Armor Break (2T).',
+        ],
+      },
+      {
+        id: 'scribe_2', name: 'Delta Invocation', type: 'attack', target: 'all',
+        mult: [0.90, 1.35, 2.00], bonusMoxie: [1, 1, 2],
+        desc: [
+          'Deals 90% ATK Nile DMG to all foes & +1 Moxie.',
+          'Deals 135% ATK Nile DMG to all foes & +1 Moxie.',
+          'Deals 200% ATK Nile DMG to all foes & +2 Moxie.',
+        ],
+      },
+    ],
+    ult: {
+      name: 'Inundation Scripture', type: 'attack', target: 'all', mult: 2.35,
+      desc: 'Unleashes a tidal scroll dealing 235% ATK Nile DMG to all foes and inflicting Armor Break (2T).',
+    },
+    passive: { name: 'Scholar of the Flood', desc: 'Starts every battle with +1 Moxie.' },
+  },
+  {
+    id: 'archer', name: 'Desert Archer', title: 'Ember-Bow Nomad', role: 'Striker', element: 'flame', rarity: 'rare',
+    art: 'deity_archer', sigWeapon: null,
+    baseHp: 440, baseAtk: 92,
+    quotes: [
+      'One ember on the wind is enough to ignite the dunes.',
+      'My arrow finds the crack in every gilded shield.',
+      'Never turn your back on the red desert horizon.',
+    ],
+    cards: [
+      {
+        id: 'archer_1', name: 'Cinder Volley', type: 'attack', target: 'single',
+        mult: [1.30, 1.95, 2.90],
+        effect: { 1: { status: 'burn', dur: 2 }, 2: { status: 'burn', dur: 2 }, 3: { status: 'burn', dur: 3 } },
+        desc: [
+          'Deals 130% ATK Flame DMG & inflicts Burn (2T).',
+          'Deals 195% ATK Flame DMG & inflicts Burn (2T).',
+          'Deals 290% ATK Flame DMG & inflicts Burn (3T).',
+        ],
+      },
+      {
+        id: 'archer_2', name: 'Sandstorm Rain', type: 'attack', target: 'all',
+        mult: [0.95, 1.45, 2.15],
+        desc: [
+          'Deals 95% ATK Flame DMG to all enemies.',
+          'Deals 145% ATK Flame DMG to all enemies.',
+          'Deals 215% ATK Flame DMG to all foes & inflicts Burn (2T).',
+        ],
+      },
+    ],
+    ult: {
+      name: 'Sun-Scorched Barrage', type: 'attack', target: 'single', mult: 3.05,
+      desc: 'Looses a blazing solar arrow for 305% ATK Flame DMG and inflicts Burn (3T).',
+    },
+    passive: { name: 'Dune Marksman', desc: 'Gains +15% Crit Chance against Burning foes.' },
+  },
+  {
+    id: 'sobek', name: 'Sobek', title: 'Lord of the Cataracts', role: 'Vanguard', element: 'nile', rarity: 'epic',
+    art: 'deity_sobek', sigWeapon: null,
+    baseHp: 640, baseAtk: 94,
+    quotes: [
+      'The river obeys my jaws; your enemies will break upon my scales.',
+      'Stand behind my halberd—no flood or flame shall pass.',
+      'Strength is carved in granite and tempered in the cataracts.',
+    ],
+    cards: [
+      {
+        id: 'sobek_1', name: 'Cataract Cleave', type: 'attack', target: 'single',
+        mult: [1.35, 2.05, 3.00],
+        desc: [
+          'Deals 135% ATK Nile DMG. +20% bonus DMG while Shielded.',
+          'Deals 205% ATK Nile DMG. +25% bonus DMG while Shielded.',
+          'Deals 300% ATK Nile DMG & Stuns target (1T).',
+        ],
+      },
+      {
+        id: 'sobek_2', name: 'Scales of the Nile', type: 'shield', target: 'all_allies',
+        mult: [0.22, 0.34, 0.50],
+        desc: [
+          'Grants all allies a Shield equal to 22% of Sobek’s Max HP.',
+          'Grants all allies a Shield equal to 34% of Sobek’s Max HP.',
+          'Grants all allies a Shield equal to 50% of Sobek’s Max HP.',
+        ],
+      },
+    ],
+    ult: {
+      name: 'Maw of the Great River', type: 'attack', target: 'all', mult: 2.55,
+      desc: 'Crashes tidal jaws onto all foes for 255% ATK Nile DMG and grants all allies a 25% Max HP Shield.',
+    },
+    passive: { name: 'Cataract Bastion', desc: 'Shielded allies take 15% less damage.' },
+  },
+  {
+    id: 'neith', name: 'Neith', title: 'Weaver of Fate', role: 'Striker', element: 'duat', rarity: 'epic',
+    art: 'deity_neith', sigWeapon: null,
+    baseHp: 495, baseAtk: 108,
+    quotes: [
+      'Before the first sun rose, my loom already spun the threads of war.',
+      'A single severed thread ends even the proudest dynasty.',
+      'Step softly—your shadow is already stitched to my bowstring.',
+    ],
+    cards: [
+      {
+        id: 'neith_1', name: 'Thread of Eclipse', type: 'attack', target: 'single',
+        mult: [1.40, 2.10, 3.10],
+        effect: { 1: { status: 'curse', dur: 2 }, 2: { status: 'curse', dur: 2 }, 3: { status: 'curse', dur: 3 } },
+        desc: [
+          'Deals 140% ATK Duat DMG & inflicts Curse (2T).',
+          'Deals 210% ATK Duat DMG & inflicts Curse (2T).',
+          'Deals 310% ATK Duat DMG & inflicts Curse (3T).',
+        ],
+      },
+      {
+        id: 'neith_2', name: 'Loom of Shadows', type: 'attack', target: 'all',
+        mult: [1.00, 1.50, 2.25],
+        effect: { 1: { status: 'armor_break', dur: 1 }, 2: { status: 'armor_break', dur: 2 }, 3: { status: 'armor_break', dur: 2 } },
+        desc: [
+          'Deals 100% ATK Duat DMG to all foes & Armor Break (1T).',
+          'Deals 150% ATK Duat DMG to all foes & Armor Break (2T).',
+          'Deals 225% ATK Duat DMG to all foes & Armor Break (2T).',
+        ],
+      },
+    ],
+    ult: {
+      name: 'Severed Tapestry', type: 'attack', target: 'single', mult: 3.35,
+      desc: 'Fires a spectral fate arrow for 335% ATK Duat DMG, inflicting Curse & Armor Break (2T).',
+    },
+    passive: { name: 'First Weaver', desc: 'Deals +22% bonus DMG against Cursed or Armor-Broken foes.' },
+  },
 ];
 export const DEITY_MAP = Object.fromEntries(DEITIES.map(d => [d.id, d]));
 
