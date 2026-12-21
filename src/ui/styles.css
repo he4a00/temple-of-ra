@@ -7847,3 +7847,32 @@ button:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2p
   object-fit: contain !important;
   mix-blend-mode: lighten;
 }
+
+
+/* Clean Sanctuary Right-Rail — Pure Floating Custom Icons (No Diamond/Circle Frames) */
+.rail-item::after,
+.rail-icon::before,
+.rail-icon::after {
+  display: none !important;
+  content: none !important;
+}
+.rail-icon {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  width: 38px !important;
+  height: 38px !important;
+}
+.rail-icon img,
+.rail-medallion-ico {
+  width: 36px !important;
+  height: 36px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  transform: none !important;
+  object-fit: contain !important;
+  mix-blend-mode: screen !important;
+}
