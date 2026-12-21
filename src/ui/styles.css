@@ -7822,3 +7822,28 @@ button:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2p
   border-color: rgba(45, 212, 191, 0.45);
   box-shadow: 0 0 12px rgba(45, 212, 191, 0.16);
 }
+
+
+/* Larger, Crisp Custom Element & Sanctuary Rail Icons */
+.el-ico.is-custom-el {
+  display: inline-block;
+  vertical-align: middle;
+  object-fit: contain;
+  border-radius: 4px;
+  mix-blend-mode: lighten;
+}
+.matchup-row .mu-el {
+  width: 44px !important;
+  height: 44px !important;
+  padding: 3px;
+}
+.matchup-row .mu-el .el-ico.is-custom-el {
+  width: 34px !important;
+  height: 34px !important;
+}
+.rail-icon img {
+  width: 30px !important;
+  height: 30px !important;
+  object-fit: contain !important;
+  mix-blend-mode: lighten;
+}

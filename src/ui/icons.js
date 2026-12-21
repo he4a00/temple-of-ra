@@ -9,36 +9,20 @@ const WRAP = (size, inner, cls = '') =>
 /**
  * 4 Sacred Element Crests (Sun, Duat, Nile, Flame)
  */
+const ELEM_ART = {
+  sun: '/art/ico_elem_sun.webp',
+  nile: '/art/ico_elem_nile.webp',
+  duat: '/art/ico_elem_duat.webp',
+  flame: '/art/ico_elem_flame.webp',
+};
+
 export function elementIcon(elId, size = 14) {
-  switch (elId) {
-    case 'sun':
-      return WRAP(size, `
-        <circle cx="12" cy="12" r="4.2" fill="currentColor"/>
-        <circle cx="12" cy="12" r="6.8" stroke="currentColor" stroke-width="1.2" opacity="0.6"/>
-        <path d="M12 1.8l1.2 3.2h-2.4L12 1.8zm0 20.4l-1.2-3.2h2.4L12 22.2zM1.8 12l3.2-1.2v2.4L1.8 12zm20.4 0l-3.2 1.2v-2.4L22.2 12z" fill="currentColor"/>
-        <path d="M4.8 4.8l2.7 1.4-1.3 1.3-1.4-2.7zm14.4 14.4l-2.7-1.4 1.3-1.3 1.4 2.7zm0-14.4l-1.4 2.7-1.3-1.3 2.7-1.4zM4.8 19.2l1.4-2.7 1.3 1.3-2.7 1.4z" fill="currentColor" opacity="0.85"/>
-      `, 'el-ico el-ico-sun');
-    case 'duat':
-      return WRAP(size, `
-        <path d="M15.8 3.6A8.6 8.6 0 1 0 20.4 16a7 7 0 0 1-8.4-9.8 7 7 0 0 1 3.8-2.6z" fill="currentColor" opacity="0.92"/>
-        <path d="M16.8 5.2l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" fill="currentColor"/>
-        <circle cx="11" cy="13.5" r="1.1" fill="#0d0a07" opacity="0.65"/>
-      `, 'el-ico el-ico-duat');
-    case 'nile':
-      return WRAP(size, `
-        <path d="M12 3.2c2.2 3.1 3.4 6 3.4 8.5 0 2-1.5 3.3-3.4 3.3s-3.4-1.3-3.4-3.3c0-2.5 1.2-5.4 3.4-8.5z" fill="currentColor"/>
-        <path d="M7.2 13.8C5.2 11.7 4.2 9.4 4.4 7c2.1.8 3.6 2.5 4.2 4.6M16.8 13.8c2-2.1 3-4.4 2.8-6.8-2.1.8-3.6 2.5-4.2 4.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M3.2 18.2c2.2-1.5 4.4-1.5 6.6 0 2.2 1.5 4.4 1.5 6.6 0 1.6-1.1 3.2-1.4 4.4-.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        <path d="M5.5 21.1c2-1.1 4-1.1 6 0 2 1.1 4 1.1 6 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.7"/>
-      `, 'el-ico el-ico-nile');
-    case 'flame':
-      return WRAP(size, `
-        <path d="M12.4 2.2c.6 3.4-2.5 5.4-2.5 8.1 0 1.4 1 2.4 2.2 2.4 1.5 0 2.5-1.4 2.3-3.4 2.4 1.8 4.1 4.5 4.1 7.4 0 3.2-2.8 5.3-6.5 5.3-3.8 0-6.5-2.3-6.5-5.8 0-3.3 2.3-6.1 4.6-8.4 1.1-1.1 2-2.6 2.3-5.6z" fill="currentColor"/>
-        <path d="M12 14.2c1.4 1.2 2.2 2.4 2.2 3.7 0 1.3-1 2.2-2.2 2.2s-2.2-.9-2.2-2.2c0-1.3.8-2.5 2.2-3.7z" fill="#0d0a07" opacity="0.5"/>
-      `, 'el-ico el-ico-flame');
-    default:
-      return WRAP(size, `<polygon points="12,2 22,12 12,22 2,12" fill="currentColor"/>`, 'el-ico');
+  const src = ELEM_ART[elId];
+  if (src) {
+    const px = Math.max(18, Math.round(size * 1.45));
+    return `<img class="ra-ico el-ico el-ico-${elId} is-custom-el" src="${src}" width="${px}" height="${px}" alt="" aria-hidden="true" />`;
   }
+  return WRAP(size, `<polygon points="12,2 22,12 12,22 2,12" fill="currentColor"/>`, 'el-ico');
 }
 
 /**

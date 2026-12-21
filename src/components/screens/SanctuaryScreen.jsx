@@ -116,16 +116,12 @@ export default function SanctuaryScreen() {
         <button type="button" className="rail-item" data-goto="roster" onClick={() => window.__raBridge?.openScreen('roster')}>
           <span className="rail-idx">II</span>
           <span className="rail-label">Netjer</span>
-          <span className="rail-icon">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 2l2.8 6.2L21 9.2l-4.5 4.4 1.1 6.4L12 17l-5.6 3 1.1-6.4L3 9.2l6.2-1z" /></svg>
-          </span>
+          <span className="rail-icon"><img src={assets.ico_nav_netjer} alt="" /></span>
         </button>
         <button type="button" className="rail-item" data-goto="trials" onClick={() => window.__raBridge?.openScreen('trials')}>
           <span className="rail-idx">III</span>
           <span className="rail-label">Star Trials</span>
-          <span className="rail-icon">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3L3 20h18L12 3z" /><path d="M8.5 14h7" /></svg>
-          </span>
+          <span className="rail-icon"><img src={assets.ico_nav_trials} alt="" /></span>
         </button>
         <button type="button" className="rail-item" data-goto="labyrinth" onClick={() => window.__raBridge?.openScreen('labyrinth')}>
           <span className="rail-idx">IV</span>
@@ -144,7 +140,7 @@ export default function SanctuaryScreen() {
           <span className="rail-idx">VI</span>
           <span className="rail-label">Tablets</span>
           <span className="rail-icon">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>
+            <img src={assets.ico_nav_tablets} alt="" />
             <span className={`quest-dot ${hasReadyQuest ? 'show' : ''}`} id="questDot" />
           </span>
         </button>
