@@ -8267,3 +8267,68 @@ small .el-ico.is-custom-el {
   object-fit: cover !important;
   object-position: center 12% !important;
 }
+
+
+/* Wider, UX-Friendly Squad Picker Modal + Auto-Select Toolbar */
+#squadPickerOverlay .modal-card {
+  width: min(860px, 94vw) !important;
+  max-width: 860px !important;
+}
+.sq-picker-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  background: rgba(20, 15, 10, 0.85);
+  border: 1px solid rgba(201, 154, 66, 0.25);
+  border-radius: 8px;
+}
+.sq-tb-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c99a42;
+}
+.sq-tb-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#squadPickerGrid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)) !important;
+  gap: 10px !important;
+}
+.sq-pick-card {
+  padding: 10px 12px !important;
+  gap: 12px !important;
+  border-radius: 9px !important;
+}
+.sq-pick-card > img {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 8px !important;
+}
+.sq-pick-sek {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f6d57a;
+  margin-top: 2px;
+}
+.sq-pick-adv {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #5eead4;
+  background: rgba(45, 212, 191, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.45);
+}

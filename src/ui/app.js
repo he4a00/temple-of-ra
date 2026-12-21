@@ -1200,18 +1200,55 @@ export function bootApp(ASSETS) {
     const stageEnemyEls = currentScreen === 'map' ? new Set(stWaves.flat().map(e => e.el)) : new Set();
 
     const curId = state.squad[slotIdx];
-    const ownedList = DEITIES.filter(d => !!state.deities[d.id]);
-    grid.innerHTML = ownedList.map(d => {
-      const o = state.deities[d.id], el = ELEMENTS[d.element];
+    const ownedList = DEITIES.filter(d => !!state.deities[d.id]).map(d => ({
+      d,
+      o: state.deities[d.id],
+      el: ELEMENTS[d.element],
+      sek: calcSekhem(d.id),
+      hasAdv: stageEnemyEls.has(ELEMENTS[d.element]?.beats),
+    })).sort((a, b) => (b.hasAdv - a.hasAdv) || (b.sek - a.sek));
+
+    let toolbar = document.getElementById('sqPickerToolbar');
+    if (!toolbar) {
+      toolbar = document.createElement('div');
+      toolbar.id = 'sqPickerToolbar';
+      toolbar.className = 'sq-picker-toolbar';
+      grid.parentNode.insertBefore(toolbar, grid);
+    }
+    toolbar.innerHTML = `
+      <span class="sq-tb-lbl">Quick Squad</span>
+      <div class="sq-tb-btns">
+        <button type="button" class="brass-btn mini-btn" id="btnAutoSquadAdv">Auto: Advantage</button>
+        <button type="button" class="brass-btn gold mini-btn" id="btnAutoSquadPower">Auto: Max Sekhem</button>
+      </div>
+    `;
+    const applyAutoSquad = (mode) => {
+      const sorted = [...ownedList].sort((a, b) =>
+        mode === 'adv'
+          ? (b.hasAdv - a.hasAdv) || (b.sek - a.sek)
+          : (b.sek - a.sek)
+      );
+      state.squad = sorted.slice(0, 4).map(x => x.d.id);
+      saveState();
+      sfx.levelUp();
+      ov.classList.remove('show');
+      if (currentScreen === 'map') renderMap();
+      if (currentScreen === 'labyrinth' || window.__raReactRefresh) window.__raReactRefresh?.();
+    };
+    const btnAdv = document.getElementById('btnAutoSquadAdv');
+    const btnPow = document.getElementById('btnAutoSquadPower');
+    if (btnAdv) btnAdv.onclick = () => applyAutoSquad('adv');
+    if (btnPow) btnPow.onclick = () => applyAutoSquad('power');
+
+    grid.innerHTML = ownedList.map(({ d, o, el, sek, hasAdv }) => {
       const curSlot = state.squad.indexOf(d.id);
-      const hasAdv = stageEnemyEls.has(el.beats);
       return `
         <button class="sq-pick-card ${curId === d.id ? 'active' : ''} ${hasAdv ? 'adv' : ''}" data-did="${d.id}">
           <img src="${ASSETS['card_' + d.id]}" alt="" />
           <div class="sq-pick-meta">
             <div class="sq-pick-name">${d.name.split(',')[0]}</div>
             <div class="sq-pick-sub"><span style="color:${el.color}">${elementIcon(d.element, 12)}</span> ${el.label} • Lv.${o.lvl}${o.insight ? ` I${o.insight}` : ''}</div>
-            ${hasAdv ? `<span class="sq-pick-adv">${uiIcon('adv', 9)} Advantage +30%</span>` : ''}
+            <div class="sq-pick-sek">${sekhemIcon(11)} ${sek.toLocaleString()} Sekhem ${hasAdv ? `<span class="sq-pick-adv">+30% ADV</span>` : ''}</div>
           </div>
           ${curSlot >= 0 ? `<span class="sq-pick-tag">${curSlot === 3 ? 'RES' : `SLOT ${curSlot + 1}`}</span>` : ''}
         </button>
