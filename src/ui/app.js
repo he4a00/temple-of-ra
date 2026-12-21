@@ -165,6 +165,10 @@ export function bootApp(ASSETS) {
     lotus: ASSETS.splash_lotus,
     bastet: ASSETS.splash_bastet,
     horus: ASSETS.splash_horus,
+    scribe: ASSETS.splash_scribe,
+    archer: ASSETS.splash_archer,
+    sobek: ASSETS.splash_sobek,
+    neith: ASSETS.splash_neith,
   };
 
   // Ambient Gold-Dust Particles
