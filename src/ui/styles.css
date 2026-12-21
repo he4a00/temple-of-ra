@@ -7749,10 +7749,21 @@ button:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2p
 .bd-hist-av.r-epic { border-color: #c084fc; }
 
 /* Non-Zoomed Image Framing Across Featured Pool & Relic Cards */
-.bd-unit-card img {
+.bd-unit-card > img {
   object-fit: contain !important;
   background: #0d0a07;
   padding: 4px;
+}
+.bd-unit-meta .el-ico.is-custom-el,
+small .el-ico.is-custom-el {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  display: inline-block !important;
+  vertical-align: -3px !important;
+  margin-right: 4px !important;
 }
 .relic-tab img {
   object-fit: contain !important;
